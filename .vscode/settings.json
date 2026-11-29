@@ -8,6 +8,12 @@
   "js/ts.tsdk.promptToUseWorkspaceVersion": true,
   "js/ts.tsdk.additionalLocations": ["./node_modules/typescript/bin"],
 
+  // Tailwind completions, hover previews and lint in the web app: classes in
+  // `tw`, `twMerge` and `withClasses` calls (apps/web/src/ui/tw/tw.ts), with
+  // the theme apps/web/src/styles.css defines. As in .zed/settings.json.
+  "tailwindCSS.classFunctions": ["tw", "twMerge", "withClasses"],
+  "tailwindCSS.experimental.configFile": "apps/web/src/styles.css",
+
   // Oxlint as you type, and on save Oxfmt and then Oxlint's safe fixes, as in
   // .zed/settings.json.
   "oxc.fixKind": "safe_fix",

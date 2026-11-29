@@ -353,7 +353,7 @@ runtime runs. The page lists the users `GET /users` returns and adds one with
   `text-muted`, with dark values for a dark color scheme, and so is the `narrow`
   breakpoint (`max-narrow:`), below which the page stacks in one column. A class
   list goes in `tw("…")`, which returns it as it is: `pnpm fix` sorts the
-  classes in it.
+  classes in it, and the Tailwind extension for VS Code or Zed completes them.
 - **Shared components.** What more than one view uses is a view function in
   `src/ui/`, such as `Card(h)` or `Button(h)`: a plain function of `h` that
   returns the element's builder, so the caller adds its children. Each has a
@@ -868,6 +868,7 @@ onboarding pull request.
 | Drizzle            | `drizzle-orm` and `drizzle-kit`, without Drizzle's branch builds                                                   |
 | Vite+ toolchain    | `vite-plus`, `oxlint`, `oxfmt`, `@oxlint/plugins` and `vitest`, and the Vite and Vitest overrides, majors included |
 | TypeScript         | `typescript` and `@effect/tsgo`, without TypeScript's nightly builds, majors included                              |
+| Tailwind           | `tailwindcss`, `@tailwindcss/vite` and `tailwind-merge` in the web app, majors included                            |
 | Node               | `devEngines.runtime` and the `Dockerfile`'s base image; the workflows read Node from `package.json`                |
 | pnpm               | `packageManager`, `devEngines.packageManager` and the `Dockerfile`'s `npm install --global pnpm@…`                 |
 | PostgreSQL         | Minor versions and digests in `ci.yml` and both Compose files                                                      |

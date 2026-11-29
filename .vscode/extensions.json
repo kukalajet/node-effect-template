@@ -1,5 +1,9 @@
 {
-  "recommendations": ["TypeScriptTeam.native-preview", "oxc.oxc-vscode"],
+  "recommendations": [
+    "TypeScriptTeam.native-preview",
+    "oxc.oxc-vscode",
+    "bradlc.vscode-tailwindcss"
+  ],
   "unwantedRecommendations": [
     "dbaeumer.vscode-eslint",
     "esbenp.prettier-vscode",

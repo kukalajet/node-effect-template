@@ -117,6 +117,15 @@
       separateMajorMinor: false,
     },
     {
+      // The Vite plugin compiles the stylesheet with the tailwindcss it
+      // ships for, so the two take the same version. tailwind-merge knows the
+      // classes of one Tailwind major. A major of any of them stays in the
+      // same pull request for that reason.
+      groupName: "Tailwind",
+      matchPackageNames: ["tailwindcss", "@tailwindcss/*", "tailwind-merge"],
+      separateMajorMinor: false,
+    },
+    {
       // devEngines.runtime and the Dockerfile's base image. The workflows read
       // the version from package.json.
       groupName: "Node",

@@ -9,6 +9,15 @@
         "arguments": ["--lsp", "--stdio"]
       }
     },
+    // Tailwind in the web app: classes in `tw`, `twMerge` and `withClasses`
+    // calls, with the theme apps/web/src/styles.css defines. As in
+    // .vscode/settings.json.
+    "tailwindcss-language-server": {
+      "settings": {
+        "classFunctions": ["tw", "twMerge", "withClasses"],
+        "experimental": { "configFile": "apps/web/src/styles.css" }
+      }
+    },
     "oxlint": {
       "initialization_options": {
         "settings": {
@@ -33,6 +42,7 @@
         "typescript-ls",
         "oxlint",
         "oxfmt",
+        "tailwindcss-language-server",
         "!vtsls",
         "!typescript-language-server",
         "!deno",
@@ -50,6 +60,7 @@
         "typescript-ls",
         "oxlint",
         "oxfmt",
+        "tailwindcss-language-server",
         "!vtsls",
         "!typescript-language-server",
         "!deno",
