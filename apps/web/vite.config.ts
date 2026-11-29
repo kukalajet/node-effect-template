@@ -1,5 +1,6 @@
 import { fileURLToPath } from "node:url";
 
+import tailwindcss from "@tailwindcss/vite";
 import { defineConfig, loadEnv } from "vite-plus";
 
 // The repository root, whose .env `pnpm dev:api` reads as well.
@@ -43,7 +44,12 @@ const config = defineConfig(({ mode }) => {
     },
   };
 
-  return { server: { proxy }, preview: { proxy } };
+  return {
+    // Builds styles.css: Tailwind, with the classes the views in src use.
+    plugins: [tailwindcss()],
+    server: { proxy },
+    preview: { proxy },
+  };
 });
 
 export { config as default };

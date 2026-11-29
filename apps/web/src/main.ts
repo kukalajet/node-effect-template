@@ -1,3 +1,4 @@
+import { Notice, Page } from "#src/ui/index.ts";
 import { BrowserRuntime } from "@effect/platform-browser";
 import { BrowserHost, type Html } from "@effect/ui/html";
 import { Effect, Layer } from "effect";
@@ -26,14 +27,9 @@ const apiUrl = new URL("/api", window.location.origin);
 // fails it as a whole. Its cause goes to the console; the reader gets this.
 const mountOptions: BrowserHost.MountOptions<Html.Elements> = {
   fallback: (_failure, h) =>
-    h.main
-      .class("users-page")
-      .children(
-        h.p
-          .class("notice")
-          .attr("role", "alert")
-          .children("Something went wrong. Reload the page to try again."),
-      ),
+    Page(h).children(
+      Notice(h).children("Something went wrong. Reload the page to try again."),
+    ),
 };
 
 const App = Layer.unwrap(
