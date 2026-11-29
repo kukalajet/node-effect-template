@@ -346,6 +346,23 @@ runtime runs. The page lists the users `GET /users` returns and adds one with
   goes and only the form shows the new user. The form is disabled while the
   create runs, and its end puts focus back in it. Its errors and messages are
   live regions, which screen readers announce.
+- **Tailwind for styles.** The views style their elements with
+  [Tailwind](https://tailwindcss.com/) utility classes, which
+  `@tailwindcss/vite` builds into `src/styles.css` from the classes it finds in
+  `src/`. The colors are theme tokens in that file, such as `bg-surface` and
+  `text-muted`, with dark values for a dark color scheme, and so is the `narrow`
+  breakpoint (`max-narrow:`), below which the page stacks in one column. A class
+  list goes in `tw("…")`, which returns it as it is: `pnpm fix` sorts the
+  classes in it.
+- **Shared components.** What more than one view uses is a view function in
+  `src/ui/`, such as `Card(h)` or `Button(h)`: a plain function of `h` that
+  returns the element's builder, so the caller adds its children. Each has a
+  folder with its tests, which render it in an Effect UI scene and check what a
+  user meets, such as roles, names and alerts, rather than its classes. Views
+  import them from `src/ui/index.ts`. Effect UI's `.class` replaces earlier
+  classes, so each component takes the caller's classes as an argument, such as
+  `Notice(h, tw("mt-2"))`, and merges them with `withClasses`: where both set
+  the same property, the caller's wins.
 - **Tests without a browser.** `src/users/test/` drives `update` in a story, and
   the whole page in a play on Effect UI's test host: the real client over a fake
   `HttpClient`, whose answers `TestClock` holds back so the test can look at the

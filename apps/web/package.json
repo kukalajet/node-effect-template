@@ -8,6 +8,9 @@
     "@effect/ui": "file:./vendor/effect-ui-efdee07.tgz",
     "@node-effect/api-contract": "workspace:*",
     "@node-effect/domain": "workspace:*",
-    "effect": "catalog:"
+    "@tailwindcss/vite": "4.3.5",
+    "effect": "catalog:",
+    "tailwind-merge": "3.7.1",
+    "tailwindcss": "4.3.5"
   }
 }

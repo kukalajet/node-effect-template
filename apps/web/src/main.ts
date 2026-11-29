@@ -4,6 +4,7 @@ import { Effect, Layer } from "effect";
 import { FetchHttpClient } from "effect/http";
 
 import { ApiClient } from "./api-client.ts";
+import { Notice, Page } from "./ui/index.ts";
 import { UsersPage } from "./users/users-page.ts";
 
 // The element index.html gives the app to render into.
@@ -26,14 +27,9 @@ const apiUrl = new URL("/api", window.location.origin);
 // fails it as a whole. Its cause goes to the console; the reader gets this.
 const mountOptions: BrowserHost.MountOptions<Html.Elements> = {
   fallback: (_failure, h) =>
-    h.main
-      .class("users-page")
-      .children(
-        h.p
-          .class("notice")
-          .attr("role", "alert")
-          .children("Something went wrong. Reload the page to try again."),
-      ),
+    Page(h).children(
+      Notice(h).children("Something went wrong. Reload the page to try again."),
+    ),
 };
 
 const App = Layer.unwrap(

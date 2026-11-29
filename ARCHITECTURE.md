@@ -122,11 +122,19 @@ apps/
     src/
       main.ts                     # browser entry: mounts the page, provides the HTTP client
       api-client.ts               # ApiClient: the client the contract derives
-      styles.css
+      styles.css                  # Tailwind, and the color tokens its utilities use
+      ui/
+        index.ts                  # every component, for views to import from
+        tw/tw.ts                  # tw: a sorted class list; withClasses: a component's and its caller's
+        button/                   # one folder per component: button.ts and its test/
+        text-field/               # likewise card/, muted-text/, notice/ and page/
+        test/view-scene.ts        # renders a view function in a scene, for the components' tests
       test/                       # what the page says for each kind of failed call
       users/
         list-users.ts             # ListUsers query, and the rows it holds
-        users-page.ts             # the page, its form and the CreateUser Command
+        users-page.ts             # the page: its Model, update and CreateUser Command
+        new-user-form.ts          # the form's validation and view
+        user-list.ts              # the list's view: loading, failed or loaded
         test/                     # story of its update, play of the whole page
 
 packages/

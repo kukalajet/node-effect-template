@@ -8,6 +8,10 @@
   "trailingComma": "all",
   "arrowParens": "always",
   "proseWrap": "always",
+  "sortTailwindcss": {
+    "stylesheet": "./apps/web/src/styles.css",
+    "functions": ["tw", "twMerge", "withClasses"]
+  },
   "ignorePatterns": [
     "drizzle/**",
     "tools/oxlint/anti-slop/**",

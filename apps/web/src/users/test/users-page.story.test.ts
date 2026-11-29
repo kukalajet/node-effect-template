@@ -4,12 +4,10 @@ import { assert, describe, it } from "@effect/vitest";
 import { Effect } from "effect";
 
 import { SavedUser } from "../list-users.ts";
+import { EmailInput, NameInput, NewUserForm } from "../new-user-form.ts";
 import {
   CreateUser,
   CreateUserFailed,
-  EmailInput,
-  NameInput,
-  NewUserForm,
   UsersPageMessage,
   UsersPageNoDeps,
 } from "../users-page.ts";

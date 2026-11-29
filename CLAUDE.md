@@ -6,6 +6,12 @@ lookup table typed `satisfies Record<Union, ...>`, use a `switch` when the cases
 run logic, and use a small function with early returns for conditions checked in
 priority order. `eslint/no-nested-ternary` fails lint.
 
+In `apps/web`, style elements with Tailwind utilities, each class list in
+`tw("…")`, and use the theme tokens in `src/styles.css` rather than raw colors.
+A view function more than one view uses goes in `src/ui/<name>/` with its tests,
+is exported from `src/ui/index.ts`, takes the caller's classes as an argument
+merged with `withClasses`, and is imported from `src/ui/index.ts`.
+
 Put code where `ARCHITECTURE.md` says it belongs, and keep its dependency
 direction: routes, jobs and CLI commands use application ports, never database
 adapters.
