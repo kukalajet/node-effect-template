@@ -1,9 +1,8 @@
+import { Button, Card, Notice, TextField, tw } from "#src/ui/index.ts";
 import { Validation } from "@effect/ui";
 import { Html } from "@effect/ui/html";
 
 import { DisplayName, Email } from "@node-effect/domain";
-
-import { Button, Card, Notice, TextField, tw } from "../ui/index.ts";
 
 // A value of spaces alone is empty: the API would trim it to nothing.
 const isBlank = (value: string) => value.trim() === "";

@@ -1,3 +1,4 @@
+import { Page, PageHeader } from "#src/ui/index.ts";
 import { Command, Component, type Renderer, UiSchema } from "@effect/ui";
 import { Html, HtmlCommand } from "@effect/ui/html";
 import { Effect, Layer, Option, Schema } from "effect";
@@ -5,7 +6,6 @@ import { Effect, Layer, Option, Schema } from "effect";
 import { CreateUserSchema, UserSchema } from "@node-effect/domain";
 
 import { ApiClient, describeApiFailure } from "../api-client.ts";
-import { Page, PageHeader } from "../ui/index.ts";
 
 import { ListUsers, PendingUser, type UserRow } from "./list-users.ts";
 import {

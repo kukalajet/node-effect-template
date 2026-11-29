@@ -123,7 +123,7 @@ apps/
       main.ts                     # browser entry: mounts the page, provides the HTTP client
       api-client.ts               # ApiClient: the client the contract derives
       styles.css                  # Tailwind, and the color tokens its utilities use
-      ui/
+      ui/                         # imported as #src/ui/index.ts
         index.ts                  # every component, for views to import from
         tw/tw.ts                  # tw: a sorted class list; withClasses: a component's and its caller's
         button/                   # one folder per component: button.ts and its test/

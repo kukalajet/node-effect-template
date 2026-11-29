@@ -1,10 +1,10 @@
+import { Notice, Page } from "#src/ui/index.ts";
 import { BrowserRuntime } from "@effect/platform-browser";
 import { BrowserHost, type Html } from "@effect/ui/html";
 import { Effect, Layer } from "effect";
 import { FetchHttpClient } from "effect/http";
 
 import { ApiClient } from "./api-client.ts";
-import { Notice, Page } from "./ui/index.ts";
 import { UsersPage } from "./users/users-page.ts";
 
 // The element index.html gives the app to render into.

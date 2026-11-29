@@ -1,8 +1,7 @@
+import { Card, MutedText, Notice, tw, withClasses } from "#src/ui/index.ts";
 import type { Html } from "@effect/ui/html";
 import { Option } from "effect";
 import { AsyncResult } from "effect/reactivity";
-
-import { Card, MutedText, Notice, tw, withClasses } from "../ui/index.ts";
 
 import type { UserRow } from "./list-users.ts";
 

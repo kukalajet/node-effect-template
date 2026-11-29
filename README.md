@@ -359,10 +359,11 @@ runtime runs. The page lists the users `GET /users` returns and adds one with
   returns the element's builder, so the caller adds its children. Each has a
   folder with its tests, which render it in an Effect UI scene and check what a
   user meets, such as roles, names and alerts, rather than its classes. Views
-  import them from `src/ui/index.ts`. Effect UI's `.class` replaces earlier
-  classes, so each component takes the caller's classes as an argument, such as
-  `Notice(h, tw("mt-2"))`, and merges them with `withClasses`: where both set
-  the same property, the caller's wins.
+  import them from `#src/ui/index.ts`: `#src/` is the web app's own `src/`, set
+  by `imports` in its `package.json`, which Node, Vite and TypeScript all read.
+  Effect UI's `.class` replaces earlier classes, so each component takes the
+  caller's classes as an argument, such as `Notice(h, tw("mt-2"))`, and merges
+  them with `withClasses`: where both set the same property, the caller's wins.
 - **Tests without a browser.** `src/users/test/` drives `update` in a story, and
   the whole page in a play on Effect UI's test host: the real client over a fake
   `HttpClient`, whose answers `TestClock` holds back so the test can look at the

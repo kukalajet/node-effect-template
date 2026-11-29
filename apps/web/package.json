@@ -3,6 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "imports": {
+    "#src/*": "./src/*"
+  },
   "devDependencies": {
     "@effect/platform-browser": "catalog:",
     "@effect/ui": "file:./vendor/effect-ui-efdee07.tgz",
