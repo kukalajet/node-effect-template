@@ -17,7 +17,7 @@ const testAppConfig = (
     Layer.provide(
       ConfigProvider.layer(
         ConfigProvider.fromEnv({
-          env: { DATABASE_URL: "postgresql://unused" },
+          env: { APP_ENV: "development", DATABASE_URL: "postgresql://unused" },
         }),
       ),
     ),

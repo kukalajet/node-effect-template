@@ -1,6 +1,12 @@
 export { DatabaseHealth, DatabaseHealthError } from "./src/database-health.ts";
 
 export {
+  type Email,
+  EmailSender,
+  EmailSendFailed,
+} from "./src/email-sender.ts";
+
+export {
   isPersistenceFailure,
   type PersistenceFailure,
   persistenceFailureFields,

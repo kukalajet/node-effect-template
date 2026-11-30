@@ -35,7 +35,7 @@ const runOnce = (env: Record<string, string>) => {
 
 describe("apps/worker/src/once.ts", () => {
   it("reports missing configuration once, as JSON, and exits 1", () => {
-    const { status, stderr, lines } = runOnce({});
+    const { status, stderr, lines } = runOnce({ APP_ENV: "development" });
 
     assert.strictEqual(status, 1);
     assert.strictEqual(stderr, "");
@@ -50,6 +50,7 @@ describe("apps/worker/src/once.ts", () => {
 
   it("reports a database it cannot reach by safe diagnostics, and exits 1", () => {
     const { status, stdout, stderr, lines } = runOnce({
+      APP_ENV: "development",
       DATABASE_URL: unreachableDatabaseUrl,
     });
 
@@ -75,6 +76,7 @@ describe("apps/worker/src/once.ts", () => {
     // PgClient.make parses the URL while the services are built, before any
     // repository could turn its SqlError into a persistence failure.
     const { status, stdout, stderr, lines } = runOnce({
+      APP_ENV: "development",
       DATABASE_URL: malformedDatabaseUrl,
     });
 

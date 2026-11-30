@@ -80,22 +80,35 @@ It forwards `/api` to the API at the `API_HOST` and `API_PORT` in `.env`. See
 
 ### Environment
 
-| Variable                                            | Default            | Used by                                                                        |
-| --------------------------------------------------- | ------------------ | ------------------------------------------------------------------------------ |
-| `DATABASE_URL`                                      | required           | API, worker, CLI, migrations, Drizzle Kit, PostgreSQL tests                    |
-| `DATABASE_STATEMENT_TIMEOUT_MS`                     | `10000`            | API, worker and CLI: PostgreSQL cancels a statement that runs longer (below)   |
-| `API_HOST`                                          | `127.0.0.1`        | API, web app's `/api` proxy                                                    |
-| `API_PORT`                                          | `8000`             | API, web app's `/api` proxy; Compose also publishes the container API on it    |
-| `WEB_ORIGIN`                                        | required           | API: the one origin it allows cross-origin requests from ([Web app](#web-app)) |
-| `WEB_HOST`                                          | `127.0.0.1`        | Web server                                                                     |
-| `WEB_PORT`                                          | `8080`             | Web server; Compose also publishes the container web server on it              |
-| `PUBLIC_API_URL`                                    | required           | Web server: the API URL it gives the page, which browsers call                 |
-| `WORKER_POLL_INTERVAL_MS`                           | `5000`             | Worker: the pause after each pass of a job                                     |
-| `WORKER_PASS_TIMEOUT_MS`                            | `60000`            | Worker: a pass of a job that runs longer fails the worker                      |
-| `LOG_LEVEL`                                         | `Info`             | API, worker, CLI and migrations: the lowest level logged ([Logs](#logs))       |
-| `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | see `.env.example` | Compose's PostgreSQL, and the database URL Compose gives `migrate`             |
-| `APP_DATABASE_USER`, `APP_DATABASE_PASSWORD`        | see `.env.example` | `migrate`, which creates this role; Compose's API, worker and CLI log in as it |
-| `POSTGRES_PORT`                                     | `5432`             | The loopback port Compose publishes PostgreSQL on                              |
+| Variable                                                             | Default            | Used by                                                                         |
+| -------------------------------------------------------------------- | ------------------ | ------------------------------------------------------------------------------- |
+| `APP_ENV`                                                            | required           | API, worker, CLI and migrations: `development` or `production`; Compose sets it |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `EMAIL_FROM` | unset, port `587`  | API: the server it sends email through ([Email](#email))                        |
+| `DATABASE_URL`                                                       | required           | API, worker, CLI, migrations, Drizzle Kit, PostgreSQL tests                     |
+| `DATABASE_STATEMENT_TIMEOUT_MS`                                      | `10000`            | API, worker and CLI: PostgreSQL cancels a statement that runs longer (below)    |
+| `API_HOST`                                                           | `127.0.0.1`        | API, web app's `/api` proxy                                                     |
+| `API_PORT`                                                           | `8000`             | API, web app's `/api` proxy; Compose also publishes the container API on it     |
+| `WEB_ORIGIN`                                                         | required           | API: the one origin it allows cross-origin requests from ([Web app](#web-app))  |
+| `WEB_HOST`                                                           | `127.0.0.1`        | Web server                                                                      |
+| `WEB_PORT`                                                           | `8080`             | Web server; Compose also publishes the container web server on it               |
+| `PUBLIC_API_URL`                                                     | required           | Web server: the API URL it gives the page, which browsers call                  |
+| `WORKER_POLL_INTERVAL_MS`                                            | `5000`             | Worker: the pause after each pass of a job                                      |
+| `WORKER_PASS_TIMEOUT_MS`                                             | `60000`            | Worker: a pass of a job that runs longer fails the worker                       |
+| `LOG_LEVEL`                                                          | `Info`             | API, worker, CLI and migrations: the lowest level logged ([Logs](#logs))        |
+| `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`                  | see `.env.example` | Compose's PostgreSQL, and the database URL Compose gives `migrate`              |
+| `APP_DATABASE_USER`, `APP_DATABASE_PASSWORD`                         | see `.env.example` | `migrate`, which creates this role; Compose's API, worker and CLI log in as it  |
+| `POSTGRES_PORT`                                                      | `5432`             | The loopback port Compose publishes PostgreSQL on                               |
+
+### Email
+
+The API sends email through the `EmailSender` port in `packages/application`,
+which nothing calls yet: login links and invitations will. With `SMTP_HOST` set,
+it sends through that SMTP server from `EMAIL_FROM`, logging in with `SMTP_USER`
+and `SMTP_PASSWORD` when both are set. Port 465 uses TLS from the start, and any
+other port must offer STARTTLS, or the email is refused. Without `SMTP_HOST`,
+the API logs each email, body included, when `APP_ENV` is `development`, and
+sends none in `production`. A partial set, such as `SMTP_HOST` without
+`EMAIL_FROM`, stops the API at startup.
 
 `packages/config` validates the application variables; `DATABASE_URL` stays
 redacted in logs. If you change `POSTGRES_PORT` or the credentials, change

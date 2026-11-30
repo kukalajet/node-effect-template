@@ -152,6 +152,7 @@ const runMigrate = (env: Record<string, string>) => {
 describe("migrate.ts as a process", () => {
   it("reports missing role settings once, naming them, and exits 1", () => {
     const { status, stderr, lines } = runMigrate({
+      APP_ENV: "development",
       DATABASE_URL: unreachableDatabaseUrl,
     });
 
@@ -168,6 +169,7 @@ describe("migrate.ts as a process", () => {
 
   it("reports a database it cannot reach by its tag and diagnostics, and exits 1", () => {
     const { status, stdout, stderr, lines } = runMigrate({
+      APP_ENV: "development",
       DATABASE_URL: unreachableDatabaseUrl,
       APP_DATABASE_USER: "app_runtime",
       APP_DATABASE_PASSWORD: "PASSWORD_SENTINEL",

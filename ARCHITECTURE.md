@@ -91,6 +91,7 @@ apps/
     api-middleware.ts             # RequestValidationLive: schema errors to 400
     request-body.ts               # size-limited JSON body reader
     http-errors.ts                # persistence failures to logged 500 or 503
+    email/                        # EmailSender adapters: SMTP, the console, none; chosen by APP_ENV
     health/
       routes.ts                   # handlers
       test/routes.test.ts
