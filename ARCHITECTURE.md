@@ -17,6 +17,7 @@ CLI commands ---------+
 
 API routes ---------------> api-contract --> domain
 web app -----------------> api-contract + domain
+web server --------------> config
 
 database adapters --------> application + domain
 database infrastructure --> config
@@ -59,6 +60,9 @@ The rules behind the diagram are more important than the exact folders:
   whose schemas check its form, never on `application`, `database` or `config`.
   Everything it imports is bundled by Vite, so its manifest lists them as
   `devDependencies`, and the production image installs none of them.
+- The web server (`apps/web-server`) serves the web app's build and depends only
+  on `config`, for its settings and logging. It imports no web app code: it
+  serves the files `pnpm build:web` writes, and knows no database.
 
 pnpm enforces part of this. Each workspace package lists its own runtime
 dependencies in its `package.json` (`catalog:` versions and `workspace:*`
@@ -116,12 +120,14 @@ apps/
     test/                         # process and failure reporting tests, runCommand fixture
   web/
     index.html                    # the page Vite serves and builds
+    public/config.json            # the runtime config in development: the API under /api
     vite.config.ts                # dev server and preview: /api forwarded to the API
     tsconfig.json                 # the DOM's types for src, none of Node's
     vendor/                       # the @effect/ui build that package.json installs
     src/
       main.ts                     # browser entry: mounts the page, provides the HTTP client
       api-client.ts               # ApiClient: the client the contract derives
+      runtime-config.ts           # the API's URL, read from /config.json before mounting
       styles.css                  # Tailwind, and the color tokens its utilities use
       ui/                         # imported as #src/ui/index.ts
         index.ts                  # every component, for views to import from
@@ -136,6 +142,10 @@ apps/
         new-user-form.ts          # the form's validation and view
         user-list.ts              # the list's view: loading, failed or loaded
         test/                     # story of its update, play of the whole page
+  web-server/src/
+    main.ts                       # serves apps/web/dist: logging, runtime launch
+    web-routes.ts                 # the files, /config.json, security and cache headers
+    test/                         # the routes, against a stand-in build in test/site/
 
 packages/
   domain/

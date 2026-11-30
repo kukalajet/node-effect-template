@@ -52,10 +52,10 @@ writes nothing.
 - `migrate` runs only when `bin/release` invokes it, under the `release`
   profile, and `cli` only when you run it, under the `tools` profile, with
   PostgreSQL as its only dependency.
-- Every long-running service (`postgresql`, `api`, `worker`, `cloudflared`)
-  restarts unless stopped and has a memory ceiling. The worker exits on any
-  failure and relies on that restart policy. Every service, `migrate` included,
-  rotates its logs with Docker's `local` driver.
+- Every long-running service (`postgresql`, `api`, `web`, `worker`,
+  `cloudflared`) restarts unless stopped and has a memory ceiling. The worker
+  exits on any failure and relies on that restart policy. Every service,
+  `migrate` included, rotates its logs with Docker's `local` driver.
 - It adds `cloudflared`, whose healthcheck passes only while the tunnel is
   connected to Cloudflare (see step 5).
 
@@ -214,11 +214,14 @@ loopback; keep it that way, because published ports bypass `ufw`.
    `node-effect-template-production`, and copy the token from its install
    command into the vault. Do not run the install command: the `cloudflared`
    service is the connector.
-2. Add a public hostname, for example `api.example.com`, with service type
-   `HTTP` and URL `api:8000`. `cloudflared` resolves `api` on the Compose
-   network.
+2. Add two public hostnames with service type `HTTP`: `api.example.com` with URL
+   `api:8000`, and `app.example.com` with URL `web:8080`. `cloudflared` resolves
+   `api` and `web` on the Compose network. Put both in `.env` as
+   `PUBLIC_API_URL=https://api.example.com` and
+   `WEB_ORIGIN=https://app.example.com`.
 3. In the zone, turn on **Always Use HTTPS** and add a Cache Rule that bypasses
-   the cache for the API hostname.
+   the cache for the API hostname. The web server sets its own `Cache-Control`
+   headers, which Cloudflare follows for the app hostname.
 
 If the API is not meant to be public, put the hostname, or at least `/docs` and
 `/openapi.json`, behind Cloudflare Access.
@@ -352,6 +355,7 @@ the prompt.
    ```bash
    curl -fsS https://api.example.com/health/live
    curl -fsS https://api.example.com/health/ready
+   curl -fsS https://app.example.com/config.json
    ```
 
 Do not run `scripts/smoke-api.ts` against production: it creates users.
@@ -389,9 +393,9 @@ merging to `main` is the deploy decision.
    then installs the staged `compose.yml` and `bin/` and a `release.env` with
    the new `APP_IMAGE_TAG` and `APP_IMAGE_DIGEST`.
 4. Checks the release:
-   - `bin/compose up -d --wait` for the API, worker and tunnel succeeds, which
-     needs the API's liveness healthcheck and the tunnel's readiness healthcheck
-     to pass.
+   - `bin/compose up -d --wait` for the API, web server, worker and tunnel
+     succeeds, which needs the API's liveness healthcheck, the web server's
+     healthcheck and the tunnel's readiness healthcheck to pass.
    - `/health/ready` answers 200 within 30 seconds, asked from inside the API
      container, so the API reaches the database.
    - The worker and `cloudflared` keep running for 15 seconds without another
@@ -863,7 +867,8 @@ or redirects the output gets no terminal and needs no `-T`.
 
 Keep production private until every item passes.
 
-- [ ] `/health/live` and `/health/ready` pass through the tunnel hostname.
+- [ ] `/health/live` and `/health/ready` pass through the API hostname, and the
+      app hostname loads the page, which lists users from the API.
 - [ ] Stopping PostgreSQL briefly turns `/health/ready` into 503 while
       `/health/live` stays 200, and the worker restarts and recovers once the
       database is back: at the default level a healthy worker writes nothing, so
