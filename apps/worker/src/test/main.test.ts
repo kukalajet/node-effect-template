@@ -13,7 +13,8 @@ const mainPath = fileURLToPath(new URL("../main.ts", import.meta.url));
 describe("apps/worker/src/main.ts", () => {
   it("reports missing configuration once, as JSON, and exits 1", () => {
     const { status, stdout, stderr } = spawnSync(process.execPath, [mainPath], {
-      env: {},
+      // APP_ENV only, so DATABASE_URL is what is missing.
+      env: { APP_ENV: "development" },
       encoding: "utf8",
     });
 
@@ -49,7 +50,10 @@ describe("apps/worker/src/main.ts", () => {
       const connected = once(server, "connection");
 
       const child = spawn(process.execPath, [mainPath], {
-        env: { DATABASE_URL: `postgresql://app@127.0.0.1:${address.port}/app` },
+        env: {
+          APP_ENV: "development",
+          DATABASE_URL: `postgresql://app@127.0.0.1:${address.port}/app`,
+        },
       });
 
       let stdout = "";

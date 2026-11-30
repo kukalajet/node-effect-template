@@ -16,6 +16,7 @@ const mainPath = fileURLToPath(new URL("../main.ts", import.meta.url));
 // the result. The API connects to PostgreSQL only when a request needs it.
 const apiEnv = {
   API_HOST: "127.0.0.1",
+  APP_ENV: "development",
   DATABASE_URL: "postgresql://app@127.0.0.1:1/app",
   WEB_ORIGIN: "http://localhost:5173",
 };
@@ -149,6 +150,7 @@ describe("apps/api/src/main.ts", () => {
     const { status, stdout, stderr } = spawnSync(process.execPath, [mainPath], {
       env: {
         ...apiEnv,
+        APP_ENV: "development",
         DATABASE_URL: "postgresql://app:SECRET_SENTINEL@[bad/app",
       },
       encoding: "utf8",

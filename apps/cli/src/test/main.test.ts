@@ -72,6 +72,7 @@ describe("apps/cli/src/main.ts", () => {
     // Port 1 refuses connections, so a service that connected while it was
     // built would fail this.
     const { status, stdout, stderr } = runCli(["users"], {
+      APP_ENV: "development",
       DATABASE_URL: unreachableDatabaseUrl,
     });
 
@@ -81,7 +82,10 @@ describe("apps/cli/src/main.ts", () => {
   });
 
   it("needs configuration for a group's help, as it builds the services", () => {
-    const { status, stdout, stderr } = runCli(["users"], {});
+    const { status, stdout, stderr } = runCli(["users"], {
+      APP_ENV: "development",
+    });
+
     const lines = loggedLines(stderr);
 
     assert.strictEqual(status, 1);
@@ -96,7 +100,10 @@ describe("apps/cli/src/main.ts", () => {
   });
 
   it("reports missing configuration once, as JSON on standard error", () => {
-    const { status, stdout, stderr } = runCli(["users", "list"], {});
+    const { status, stdout, stderr } = runCli(["users", "list"], {
+      APP_ENV: "development",
+    });
+
     const lines = loggedLines(stderr);
 
     assert.strictEqual(status, 1);
@@ -112,6 +119,7 @@ describe("apps/cli/src/main.ts", () => {
 
   it("reports a database it cannot reach by safe diagnostics", () => {
     const { status, stdout, stderr } = runCli(["users", "list"], {
+      APP_ENV: "development",
       DATABASE_URL: unreachableDatabaseUrl,
     });
 
@@ -137,6 +145,7 @@ describe("apps/cli/src/main.ts", () => {
     // PgClient.make parses the URL while the services are built, before any
     // repository could turn its SqlError into a persistence failure.
     const { status, stdout, stderr } = runCli(["users", "list"], {
+      APP_ENV: "development",
       DATABASE_URL: malformedDatabaseUrl,
     });
 
@@ -175,7 +184,10 @@ describe("apps/cli/src/main.ts", () => {
       const connected = once(server, "connection");
 
       const child = spawn(process.execPath, [mainPath, "users", "list"], {
-        env: { DATABASE_URL: `postgresql://app@127.0.0.1:${address.port}/app` },
+        env: {
+          APP_ENV: "development",
+          DATABASE_URL: `postgresql://app@127.0.0.1:${address.port}/app`,
+        },
       });
 
       let stdout = "";

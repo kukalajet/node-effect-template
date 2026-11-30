@@ -31,6 +31,7 @@ x-app: &app
   # write the application's tables. `migrate` creates it and connects as the
   # owner, POSTGRES_USER, which the PostgreSQL image makes a superuser.
   environment: &app-environment
+    APP_ENV: production
     DATABASE_URL:
       postgresql://${APP_DATABASE_USER:-node_effect_app}:${APP_DATABASE_PASSWORD:?Set
       APP_DATABASE_PASSWORD in .env}@postgresql:5432/${POSTGRES_DB:-node_effect}
@@ -101,6 +102,14 @@ services:
 
   api:
     <<: *app
+    environment:
+      <<: *app-environment
+      # Email (README, Environment). Without SMTP_HOST the API sends none.
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      EMAIL_FROM: ${EMAIL_FROM:-}
     stop_grace_period: 15s
     mem_limit: 1g
     depends_on:

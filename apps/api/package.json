@@ -10,6 +10,7 @@
     "@node-effect/config": "workspace:*",
     "@node-effect/database": "workspace:*",
     "@node-effect/domain": "workspace:*",
-    "effect": "catalog:"
+    "effect": "catalog:",
+    "nodemailer": "10.6.1"
   }
 }

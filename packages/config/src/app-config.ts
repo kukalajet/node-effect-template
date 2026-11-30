@@ -11,7 +11,13 @@ const StatementTimeoutMs = PositiveInt.check(
   Schema.isLessThanOrEqualTo(postgresMaxTimeoutMs),
 );
 
+// Where the application runs. It has no default, so a missing value stops
+// startup instead of running a production server as development.
+const AppEnv = Schema.Literals(["development", "production"]);
+type AppEnv = typeof AppEnv.Type;
+
 const appConfig = Config.all({
+  appEnv: Config.schema(AppEnv, "APP_ENV"),
   databaseUrl: Config.Redacted("DATABASE_URL"),
   databaseStatementTimeoutMs: Config.schema(
     StatementTimeoutMs,
@@ -42,4 +48,4 @@ class AppConfig extends Context.Service<
   static readonly layer = Layer.effect(AppConfig, appConfig);
 }
 
-export { AppConfig, appConfig };
+export { AppConfig, appConfig, type AppEnv };

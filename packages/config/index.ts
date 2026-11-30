@@ -1,4 +1,6 @@
-export { AppConfig, appConfig } from "./src/app-config.ts";
+export { AppConfig, appConfig, type AppEnv } from "./src/app-config.ts";
+
+export { emailConfig, type SmtpSettings } from "./src/email-config.ts";
 
 export { LoggingLive, StderrLoggingLive } from "./src/logging.ts";
 

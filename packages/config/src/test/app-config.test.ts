@@ -15,10 +15,37 @@ describe("appConfig", () => {
     }),
   );
 
+  for (const env of [{}, { APP_ENV: "staging" }, { APP_ENV: "Production" }]) {
+    it.effect(`fails on APP_ENV ${JSON.stringify(env)}`, () =>
+      Effect.gen(function* () {
+        const exit = yield* Effect.exit(
+          appConfig.parse(
+            environment({ ...env, DATABASE_URL: "postgres://test" }),
+          ),
+        );
+
+        assert.isTrue(Exit.isFailure(exit));
+      }),
+    );
+  }
+
+  it.effect("reads production as APP_ENV", () =>
+    Effect.gen(function* () {
+      const config = yield* appConfig.parse(
+        environment({ APP_ENV: "production", DATABASE_URL: "postgres://test" }),
+      );
+
+      assert.strictEqual(config.appEnv, "production");
+    }),
+  );
+
   it.effect("applies the database, API and worker defaults", () =>
     Effect.gen(function* () {
       const config = yield* appConfig.parse(
-        environment({ DATABASE_URL: "postgres://test" }),
+        environment({
+          APP_ENV: "development",
+          DATABASE_URL: "postgres://test",
+        }),
       );
 
       assert.strictEqual(config.databaseStatementTimeoutMs, 10_000);
@@ -33,6 +60,7 @@ describe("appConfig", () => {
     Effect.gen(function* () {
       const config = yield* appConfig.parse(
         environment({
+          APP_ENV: "development",
           DATABASE_URL: "postgres://test",
           DATABASE_STATEMENT_TIMEOUT_MS: "2500",
           API_HOST: "0.0.0.0",
@@ -61,6 +89,7 @@ describe("appConfig", () => {
           const exit = yield* Effect.exit(
             appConfig.parse(
               environment({
+                APP_ENV: "development",
                 DATABASE_URL: "postgres://test",
                 [variable]: value,
               }),
@@ -77,6 +106,7 @@ describe("appConfig", () => {
     Effect.gen(function* () {
       const config = yield* appConfig.parse(
         environment({
+          APP_ENV: "development",
           DATABASE_URL: "postgres://test",
           DATABASE_STATEMENT_TIMEOUT_MS: "2147483647",
         }),
@@ -91,6 +121,7 @@ describe("appConfig", () => {
       const exit = yield* Effect.exit(
         appConfig.parse(
           environment({
+            APP_ENV: "development",
             DATABASE_URL: "postgres://test",
             DATABASE_STATEMENT_TIMEOUT_MS: "2147483648",
           }),
@@ -106,7 +137,11 @@ describe("appConfig", () => {
       Effect.gen(function* () {
         const exit = yield* Effect.exit(
           appConfig.parse(
-            environment({ DATABASE_URL: "postgres://test", API_PORT: value }),
+            environment({
+              APP_ENV: "development",
+              DATABASE_URL: "postgres://test",
+              API_PORT: value,
+            }),
           ),
         );
 
@@ -133,7 +168,10 @@ describe("AppConfig.layer", () => {
         AppConfig.layer.pipe(
           Layer.provide(
             ConfigProvider.layer(
-              environment({ DATABASE_URL: "postgres://secret@test" }),
+              environment({
+                APP_ENV: "development",
+                DATABASE_URL: "postgres://secret@test",
+              }),
             ),
           ),
         ),
