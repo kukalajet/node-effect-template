@@ -6,11 +6,12 @@ import { Effect, Layer } from "effect";
 import { HttpRouter } from "effect/http";
 
 import { reportFailure } from "@node-effect/application";
-import { AppConfig, LoggingLive } from "@node-effect/config";
+import { AppConfig, LoggingLive, webOriginConfig } from "@node-effect/config";
 import { databaseFailureRedaction } from "@node-effect/database";
 
 import { accessLog } from "./access-log.ts";
 import { ApiRoutes } from "./app.ts";
+import { apiCors } from "./cors.ts";
 import { RequestServicesLive } from "./request-services-live.ts";
 
 // cloudflared keeps an idle connection to the API for 90 s before dropping it
@@ -40,8 +41,14 @@ const HttpServerLive = Layer.unwrap(
 // accessLog replaces Effect's own HTTP logger, which would log every response,
 // passing health probes included, at Info with its raw cause.
 // test/main.test.ts runs this file to check that it stays off.
+// CORS for the web app's origin, which WEB_ORIGIN names.
+const CorsLive = Layer.unwrap(Effect.map(webOriginConfig, apiCors));
+
 const ServerLive = HttpRouter.serve(
-  ApiRoutes.pipe(HttpRouter.provideRequest(RequestServicesLive)),
+  Layer.mergeAll(
+    ApiRoutes.pipe(HttpRouter.provideRequest(RequestServicesLive)),
+    CorsLive,
+  ),
   { disableLogger: true, middleware: accessLog },
 ).pipe(Layer.provide(HttpServerLive), Layer.provide(AppConfig.layer));
 

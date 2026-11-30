@@ -86,6 +86,10 @@ It forwards `/api` to the API at the `API_HOST` and `API_PORT` in `.env`. See
 | `DATABASE_STATEMENT_TIMEOUT_MS`                     | `10000`            | API, worker and CLI: PostgreSQL cancels a statement that runs longer (below)   |
 | `API_HOST`                                          | `127.0.0.1`        | API, web app's `/api` proxy                                                    |
 | `API_PORT`                                          | `8000`             | API, web app's `/api` proxy; Compose also publishes the container API on it    |
+| `WEB_ORIGIN`                                        | required           | API: the one origin it allows cross-origin requests from ([Web app](#web-app)) |
+| `WEB_HOST`                                          | `127.0.0.1`        | Web server                                                                     |
+| `WEB_PORT`                                          | `8080`             | Web server; Compose also publishes the container web server on it              |
+| `PUBLIC_API_URL`                                    | required           | Web server: the API URL it gives the page, which browsers call                 |
 | `WORKER_POLL_INTERVAL_MS`                           | `5000`             | Worker: the pause after each pass of a job                                     |
 | `WORKER_PASS_TIMEOUT_MS`                            | `60000`            | Worker: a pass of a job that runs longer fails the worker                      |
 | `LOG_LEVEL`                                         | `Info`             | API, worker, CLI and migrations: the lowest level logged ([Logs](#logs))       |
@@ -327,9 +331,9 @@ runtime runs. The page lists the users `GET /users` returns and adds one with
   `@node-effect/api-contract`, the contract the API serves, so each call's
   payload, success and declared errors are typed. A declared error shows the
   API's own message; any other failure says that the API could not be reached,
-  which status it answered with, or that its answer could not be read. The page
-  calls the API under `/api` on its own origin, and `pnpm dev:web` forwards
-  those requests to it.
+  which status it answered with, or that its answer could not be read. In
+  development the page calls the API under `/api` on its own origin, and
+  `pnpm dev:web` forwards those requests to it.
 - **A query for the list.** `ListUsers` in `src/users/list-users.ts` is an
   Effect UI query: the runtime fetches it when the page renders and caches the
   result, which the view shows as loading, failed or loaded. When fetching it
@@ -371,11 +375,27 @@ runtime runs. The page lists the users `GET /users` returns and adds one with
   kind of failed call. `pnpm test` runs them with the other unit tests.
 
 `pnpm build:web` writes the page to `apps/web/dist`, and `pnpm preview:web`
-serves that build with the same `/api` forwarding. The API answers no CORS
-preflight, so in production serve the page and the API from one origin, and
-forward `/api/*` to the API with the `/api` prefix removed, as
-`apps/web/vite.config.ts` does: the API's own paths, such as `/users`, have no
-prefix. The container image and the VPS deployment do not serve the web app.
+serves that build with the same `/api` forwarding.
+
+In production the page and the API have origins of their own, such as
+`https://app.example.com` and `https://api.example.com`:
+
+- **The web server.** `apps/web-server` serves `apps/web/dist`: `index.html` for
+  any path without a file extension, so a link to any page of the app loads it,
+  and 404 for a missing file. Files under `assets/`, which Vite names by their
+  content, are cached for a year, and everything else is checked again on each
+  load. Every response carries a Content Security Policy that allows only the
+  page's own files and calls to its own origin and the API, and forbids framing.
+  `pnpm start:web` runs it with `.env` on `http://127.0.0.1:8080`, after
+  `pnpm build:web`.
+- **The API URL at runtime.** Before it mounts, the page reads `apiUrl` from
+  `/config.json` on its own origin. The web server answers it from
+  `PUBLIC_API_URL`, so one image runs against any API. In development,
+  `apps/web/public/config.json` answers `/api`, which the dev server forwards.
+- **CORS.** The API allows cross-origin requests, with credentials, from
+  `WEB_ORIGIN` and no other origin. With `pnpm dev:web` the page and the API
+  share an origin, so it applies to `pnpm start:web`, the containers and
+  production.
 
 Effect UI is in public preview and not on npm; see
 [Prerelease notes](#prerelease-notes).
@@ -391,6 +411,7 @@ Effect UI is in public preview and not on npm; see
 | `pnpm cli <command>`                  | Runs one CLI command with `.env`, such as `pnpm cli users list`; `pnpm cli --help` lists them         |
 | `pnpm dev:web`                        | Serves the web app at `http://localhost:5173`, forwarding `/api` to the API                           |
 | `pnpm build:web`, `pnpm preview:web`  | Builds the web app into `apps/web/dist`, or serves that build, forwarding `/api` to the API           |
+| `pnpm start:web`                      | Serves `apps/web/dist` with the web server and `.env`, as production does                             |
 | `pnpm db:generate --name=<change>`    | Generates a migration in `drizzle/` from schema changes (Drizzle Kit)                                 |
 | `pnpm db:check`                       | Prints Drizzle Kit's migration check; it exits 0 even when the schema differs                         |
 | `pnpm db:verify`                      | Fails when the schema files and the migrations in `drizzle/` differ; part of `pnpm check`             |
@@ -582,7 +603,7 @@ commands. For the complete stack:
 
 ```sh
 docker compose --profile app up -d --build --wait
-docker compose logs -f api worker
+docker compose logs -f api web worker
 ```
 
 The worker logs its passes at Debug; set `LOG_LEVEL=Debug` in `.env`, or prefix
@@ -597,13 +618,16 @@ of standard output gets no terminal, so
 `docker compose run --rm cli users list | jq` needs no `-T`.
 
 The image build runs `pnpm check`. Compose waits for PostgreSQL, runs `migrate`,
-then starts the API and worker. `migrate` gets a database URL built from
-`POSTGRES_USER`, `POSTGRES_PASSWORD` and `POSTGRES_DB`, and the API, the worker
-and the CLI one built from `APP_DATABASE_USER`, `APP_DATABASE_PASSWORD` and
-`POSTGRES_DB`, so use URL-safe credentials. The API is published on
-`127.0.0.1:${API_PORT:-8000}`; do not run the native and container APIs on the
-same port. Rebuild with the same command after changes. To apply new migrations
-through the image, rebuild it and run `docker compose run --rm migrate`.
+then starts the API, the web server and the worker. `migrate` gets a database
+URL built from `POSTGRES_USER`, `POSTGRES_PASSWORD` and `POSTGRES_DB`, and the
+API, the worker and the CLI one built from `APP_DATABASE_USER`,
+`APP_DATABASE_PASSWORD` and `POSTGRES_DB`, so use URL-safe credentials. The API
+is published on `127.0.0.1:${API_PORT:-8000}`; do not run the native and
+container APIs on the same port. The web server is published on
+`127.0.0.1:${WEB_PORT:-8080}`, gets no database URL, and hands the page
+`PUBLIC_API_URL`. Rebuild with the same command after changes. To apply new
+migrations through the image, rebuild it and run
+`docker compose run --rm migrate`.
 
 Every container has a read-only root filesystem, no Linux capabilities and
 `no-new-privileges`. The application containers can write only to a 16 MB `/tmp`
@@ -616,11 +640,12 @@ Database data survives container recreation and `docker compose down`; adding
 
 ### Docker image
 
-The `Dockerfile` builds one image for the API (its default command), the worker,
-the one-shot worker, the CLI and migrations:
+The `Dockerfile` builds one image for the API (its default command), the web
+server, the worker, the one-shot worker, the CLI and migrations:
 
 - A `check` stage installs every dependency and runs `pnpm check`. The runtime
-  stage depends on it, so code that fails the checks never becomes an image.
+  stage depends on it, so code that fails the checks never becomes an image. It
+  also takes the web app that `pnpm check` builds from that stage.
 - The runtime stage installs production dependencies only and runs as the
   image's non-root `node` user. The build fails if the base image's Node version
   differs from `devEngines.runtime`.
@@ -646,16 +671,19 @@ pnpm smoke:docker
 fresh database. It checks liveness and readiness, runs `scripts/smoke-api.ts`
 inside the API container (every endpoint, error status and the OpenAPI and docs
 pages), runs `worker-once`, checks that the CLI's `users list` prints the user
-`smoke-api.ts` created, and runs `migrate` again. It checks that a request's
-access line has its `cf-ray` and a trace ID but not its query string, and that
-neither passing health probes nor Effect's own HTTP logger's lines appear. It
-checks that the worker has completed a pass without restarting and that the API
-and worker are connected as the runtime role, not a superuser, then stops
-PostgreSQL to check that liveness stays up, readiness returns 503 and is logged
-at Error, and the worker restarts. Finally it restores the database and checks
-that the data and migration history survived and that the worker completes a
-pass again. It runs the stack with `LOG_LEVEL=Debug`, because it reads the
-worker's line for each pass. It removes only its own containers and volume.
+`smoke-api.ts` created, and runs `migrate` again. It checks that the web server
+hands the page `PUBLIC_API_URL`, serves `index.html` with its security headers
+for a page of the app and caches a hashed asset, has no database URL, and that
+the API allows `WEB_ORIGIN` with credentials. It checks that a request's access
+line has its `cf-ray` and a trace ID but not its query string, and that neither
+passing health probes nor Effect's own HTTP logger's lines appear. It checks
+that the worker has completed a pass without restarting and that the API and
+worker are connected as the runtime role, not a superuser, then stops PostgreSQL
+to check that liveness stays up, readiness returns 503 and is logged at Error,
+and the worker restarts. Finally it restores the database and checks that the
+data and migration history survived and that the worker completes a pass again.
+It runs the stack with `LOG_LEVEL=Debug`, because it reads the worker's line for
+each pass. It removes only its own containers and volume.
 
 `scripts/smoke-api.ts` creates `ada@example.com` and expects to find her alone,
 so run it only against a freshly migrated database, never production.
@@ -742,11 +770,11 @@ it to GitHub Container Registry tagged with the commit SHA. Its `deploy` job,
 the only one that holds the server's SSH key, sends the SHA and the pushed
 image's digest to the server, whose `bin/release` takes everything else from
 that image. The release script pulls the image by digest and checks its commit
-label, migrates once, restarts the API, worker and tunnel, and checks that the
-API is ready, the tunnel is connected and the worker and tunnel stay up. When a
-check fails, it restores the previous release on its own and fails. See
-[the VPS guide](./deploy/vps/README.md) for server setup, secrets, rollback,
-backups, the weekly restore check and alerting.
+label, migrates once, restarts the API, web server, worker and tunnel, and
+checks that the API is ready, the tunnel is connected and the worker and tunnel
+stay up. When a check fails, it restores the previous release on its own and
+fails. See [the VPS guide](./deploy/vps/README.md) for server setup, secrets,
+rollback, backups, the weekly restore check and alerting.
 
 The `publish` and `deploy` jobs run only when the repository variable
 `PRODUCTION_HOST` is set, so until the server exists, pushes to `main` run CI

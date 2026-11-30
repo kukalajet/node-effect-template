@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Runs the built image against a real PostgreSQL in an isolated Compose project:
-# migrations, API, worker-once and CLI smoke checks, the API's access log, the
+# migrations, API, web server, worker-once and CLI smoke checks, CORS for the
+# web app's origin, the API's access log, the
 # API and worker connected as the non-superuser runtime role, liveness that
 # survives a database outage, the fail-fast worker's restart and recovery, and
 # data kept in the volume.
@@ -11,8 +12,9 @@ cd "$(dirname "$0")/.."
 export APP_IMAGE=${APP_IMAGE:-node-effect-template:local}
 export POSTGRES_DB=smoke_test POSTGRES_USER=smoke_test POSTGRES_PASSWORD=smoke_test
 export APP_DATABASE_USER=smoke_test_app APP_DATABASE_PASSWORD=smoke_test_app
+export WEB_ORIGIN=http://127.0.0.1:8080 PUBLIC_API_URL=http://127.0.0.1:8000
 # The worker logs each successful pass at Debug, which wait_for_worker_pass reads.
-export API_PORT=0 COMPOSE_PROFILES='' WORKER_POLL_INTERVAL_MS=500 LOG_LEVEL=Debug
+export API_PORT=0 WEB_PORT=0 COMPOSE_PROFILES='' WORKER_POLL_INTERVAL_MS=500 LOG_LEVEL=Debug
 project="node-effect-smoke-${GITHUB_RUN_ID:-$$}-${GITHUB_RUN_ATTEMPT:-1}"
 compose=(docker compose --env-file .env.example -f docker-compose.yml --profile app -p "$project")
 
@@ -86,6 +88,30 @@ address=$("${compose[@]}" port api 8000)
 curl --fail --silent --show-error "http://$address/health/live"
 curl --fail --silent --show-error "http://$address/health/ready"
 "${compose[@]}" exec -T api node scripts/smoke-api.ts
+
+# The web server hands the page the API URL and serves the build the image
+# carries, with its security headers. Any page of the app gets index.html, and
+# the hashed asset it loads is cached for a year. It has no database URL.
+web_address=$("${compose[@]}" port web 8080)
+curl --fail --silent --show-error "http://$web_address/config.json" |
+  grep -F "\"apiUrl\":\"$PUBLIC_API_URL\"" > /dev/null
+page_headers=$(curl --fail --silent --show-error --dump-header - --output /dev/null \
+  --header 'accept: text/html' "http://$web_address/users")
+grep -i -F "content-security-policy: default-src 'none'" <<< "$page_headers" > /dev/null
+grep -i -F 'x-frame-options: DENY' <<< "$page_headers" > /dev/null
+asset=$(curl --fail --silent --show-error "http://$web_address/" |
+  grep -o -E '/assets/[^"]+\.js' | head -n 1)
+test -n "$asset"
+curl --fail --silent --show-error --dump-header - --output /dev/null "http://$web_address$asset" |
+  grep -i -F 'cache-control: public, max-age=31536000, immutable' > /dev/null
+"${compose[@]}" exec -T web node -e 'process.exit(process.env.DATABASE_URL === undefined ? 0 : 1)'
+
+# The API allows the web app's origin, with credentials, and no other.
+cors_headers=$(curl --fail --silent --show-error --dump-header - --output /dev/null \
+  --request OPTIONS --header "origin: $WEB_ORIGIN" \
+  --header 'access-control-request-method: POST' "http://$address/users")
+grep -i -F "access-control-allow-origin: $WEB_ORIGIN" <<< "$cors_headers" > /dev/null
+grep -i -F 'access-control-allow-credentials: true' <<< "$cors_headers" > /dev/null
 
 # The access log has a line per request, with the trace id and Cloudflare's ray
 # id but not the query string, and none for the passing health probes above,

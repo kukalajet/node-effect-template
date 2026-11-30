@@ -5,6 +5,7 @@ import { Effect, Layer } from "effect";
 import { FetchHttpClient } from "effect/http";
 
 import { ApiClient } from "./api-client.ts";
+import { loadApiUrl } from "./runtime-config.ts";
 import { UsersPage } from "./users/users-page.ts";
 
 // The element index.html gives the app to render into.
@@ -18,11 +19,6 @@ const rootElement = Effect.suspend(() => {
   return Effect.succeed(root);
 });
 
-// The page calls the API under /api on its own origin: the dev server and
-// `vp preview` forward those requests to the API without the prefix, and
-// production has to route them the same way (README, Web app).
-const apiUrl = new URL("/api", window.location.origin);
-
 // The page shows every failure a call can have in its place, so only a defect
 // fails it as a whole. Its cause goes to the console; the reader gets this.
 const mountOptions: BrowserHost.MountOptions<Html.Elements> = {
@@ -32,13 +28,18 @@ const mountOptions: BrowserHost.MountOptions<Html.Elements> = {
     ),
 };
 
+// The API's URL comes from /config.json before the page mounts: in
+// production the web server writes it, and in development it is /api, which
+// the dev server and `vp preview` forward to the API.
 const App = Layer.unwrap(
-  Effect.map(rootElement, (root) =>
-    BrowserHost.mount(UsersPage, {}, root, mountOptions),
-  ),
-).pipe(
-  Layer.provide(ApiClient.layer(apiUrl)),
-  Layer.provide(FetchHttpClient.layer),
-);
+  Effect.gen(function* () {
+    const root = yield* rootElement;
+    const apiUrl = yield* loadApiUrl(window.location.origin);
+
+    return BrowserHost.mount(UsersPage, {}, root, mountOptions).pipe(
+      Layer.provide(ApiClient.layer(apiUrl)),
+    );
+  }),
+).pipe(Layer.provide(FetchHttpClient.layer));
 
 BrowserRuntime.runMain(Layer.launch(App));

@@ -139,11 +139,11 @@ fi
 install_files "$staging"
 
 # Succeeds when the installed release serves: its containers are up, with the
-# API's and the tunnel's healthchecks passing, the API is ready, and the worker
+# API's, the web server's and the tunnel's healthchecks passing, the API is ready, and the worker
 # and the tunnel keep running. Called as a condition, where `set -e` does not
 # apply, so each step returns on failure itself.
 verify() {
-  bin/compose up -d --wait --wait-timeout 180 api worker cloudflared || return 1
+  bin/compose up -d --wait --wait-timeout 180 api web worker cloudflared || return 1
 
   # The API's healthcheck is liveness only; readiness also needs the database.
   # Nothing is published on the host, so ask from inside the container.

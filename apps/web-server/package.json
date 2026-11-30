@@ -1,0 +1,11 @@
+{
+  "name": "@node-effect/web-server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@effect/platform-node": "catalog:",
+    "@node-effect/config": "workspace:*",
+    "effect": "catalog:"
+  }
+}

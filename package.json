@@ -15,6 +15,7 @@
     "dev:web": "vp dev apps/web",
     "build:web": "vp build apps/web",
     "preview:web": "vp preview apps/web",
+    "start:web": "node --env-file=.env apps/web-server/src/main.ts",
     "db:generate": "drizzle-kit generate --config=drizzle.config.ts",
     "db:migrate": "node --env-file=.env packages/database/src/migrate.ts",
     "db:check": "drizzle-kit check --config=drizzle.config.ts",

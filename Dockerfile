@@ -1,7 +1,8 @@
 # syntax=docker/dockerfile:1.27.1@sha256:4edf897a3ffa55b89f906fc8cc78afdb3f1834cc9c7083565e611a8a7d5fe99e
 
-# One image runs the API (default command), the worker, the one-shot worker, the
-# CLI and migrations, and carries deploy/vps for the server's bin/release.
+# One image runs the API (default command), the web server, the worker, the
+# one-shot worker, the CLI and migrations, and carries deploy/vps for the
+# server's bin/release.
 # Building it runs `pnpm check`, so the image cannot be built from code that
 # fails formatting, lint, type checking or unit tests.
 #
@@ -69,6 +70,8 @@ COPY --from=check /checks-passed /checks-passed
 COPY --from=deps /app ./
 # The image runs nothing from the vendored @effect/ui tarball.
 COPY --exclude=web/vendor apps ./apps
+# The web app as `pnpm check` built it, which the web server serves.
+COPY --from=check /app/apps/web/dist ./apps/web/dist
 COPY packages ./packages
 COPY drizzle ./drizzle
 COPY scripts/smoke-api.ts ./scripts/smoke-api.ts
@@ -78,6 +81,6 @@ COPY --exclude=bin deploy/vps ./deploy/vps
 COPY --chmod=755 deploy/vps/bin ./deploy/vps/bin
 # Files stay owned by root; the application runs as the image's `node` user.
 USER node
-EXPOSE 8000
+EXPOSE 8000 8080
 # Node is PID 1 so it receives stop signals directly; never start through pnpm.
 CMD ["node", "apps/api/src/main.ts"]
