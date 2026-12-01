@@ -80,35 +80,37 @@ It forwards `/api` to the API at the `API_HOST` and `API_PORT` in `.env`. See
 
 ### Environment
 
-| Variable                                                             | Default            | Used by                                                                         |
-| -------------------------------------------------------------------- | ------------------ | ------------------------------------------------------------------------------- |
-| `APP_ENV`                                                            | required           | API, worker, CLI and migrations: `development` or `production`; Compose sets it |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `EMAIL_FROM` | unset, port `587`  | API: the server it sends email through ([Email](#email))                        |
-| `DATABASE_URL`                                                       | required           | API, worker, CLI, migrations, Drizzle Kit, PostgreSQL tests                     |
-| `DATABASE_STATEMENT_TIMEOUT_MS`                                      | `10000`            | API, worker and CLI: PostgreSQL cancels a statement that runs longer (below)    |
-| `API_HOST`                                                           | `127.0.0.1`        | API, web app's `/api` proxy                                                     |
-| `API_PORT`                                                           | `8000`             | API, web app's `/api` proxy; Compose also publishes the container API on it     |
-| `WEB_ORIGIN`                                                         | required           | API: the one origin it allows cross-origin requests from ([Web app](#web-app))  |
-| `WEB_HOST`                                                           | `127.0.0.1`        | Web server                                                                      |
-| `WEB_PORT`                                                           | `8080`             | Web server; Compose also publishes the container web server on it               |
-| `PUBLIC_API_URL`                                                     | required           | Web server: the API URL it gives the page, which browsers call                  |
-| `WORKER_POLL_INTERVAL_MS`                                            | `5000`             | Worker: the pause after each pass of a job                                      |
-| `WORKER_PASS_TIMEOUT_MS`                                             | `60000`            | Worker: a pass of a job that runs longer fails the worker                       |
-| `LOG_LEVEL`                                                          | `Info`             | API, worker, CLI and migrations: the lowest level logged ([Logs](#logs))        |
-| `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`                  | see `.env.example` | Compose's PostgreSQL, and the database URL Compose gives `migrate`              |
-| `APP_DATABASE_USER`, `APP_DATABASE_PASSWORD`                         | see `.env.example` | `migrate`, which creates this role; Compose's API, worker and CLI log in as it  |
-| `POSTGRES_PORT`                                                      | `5432`             | The loopback port Compose publishes PostgreSQL on                               |
+| Variable                                                             | Default              | Used by                                                                         |
+| -------------------------------------------------------------------- | -------------------- | ------------------------------------------------------------------------------- |
+| `APP_ENV`                                                            | required             | API, worker, CLI and migrations: `development` or `production`; Compose sets it |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `EMAIL_FROM` | unset, port `587`    | API: the server it sends email through ([Email](#email))                        |
+| `DATABASE_URL`                                                       | required             | API, worker, CLI, migrations, Drizzle Kit, PostgreSQL tests                     |
+| `DATABASE_STATEMENT_TIMEOUT_MS`                                      | `10000`              | API, worker and CLI: PostgreSQL cancels a statement that runs longer (below)    |
+| `API_HOST`                                                           | `127.0.0.1`          | API, web app's `/api` proxy                                                     |
+| `API_PORT`                                                           | `8000`               | API, web app's `/api` proxy; Compose also publishes the container API on it     |
+| `WEB_ORIGIN`                                                         | required             | API: the one origin it allows cross-origin requests from ([Web app](#web-app))  |
+| `WEB_HOST`                                                           | `127.0.0.1`          | Web server                                                                      |
+| `WEB_PORT`                                                           | `8080`               | Web server; Compose also publishes the container web server on it               |
+| `PUBLIC_API_URL`                                                     | required             | Web server: the API URL it gives the page; API: where login links point         |
+| `SESSION_IDLE_TIMEOUT`, `SESSION_ABSOLUTE_TIMEOUT`                   | `24 hours`, `7 days` | API: how long a login lasts ([Authentication](#authentication))                 |
+| `WORKER_POLL_INTERVAL_MS`                                            | `5000`               | Worker: the pause after each pass of a job                                      |
+| `WORKER_PASS_TIMEOUT_MS`                                             | `60000`              | Worker: a pass of a job that runs longer fails the worker                       |
+| `LOG_LEVEL`                                                          | `Info`               | API, worker, CLI and migrations: the lowest level logged ([Logs](#logs))        |
+| `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`                  | see `.env.example`   | Compose's PostgreSQL, and the database URL Compose gives `migrate`              |
+| `APP_DATABASE_USER`, `APP_DATABASE_PASSWORD`                         | see `.env.example`   | `migrate`, which creates this role; Compose's API, worker and CLI log in as it  |
+| `POSTGRES_PORT`                                                      | `5432`               | The loopback port Compose publishes PostgreSQL on                               |
 
 ### Email
 
-The API sends email through the `EmailSender` port in `packages/application`,
-which nothing calls yet: login links and invitations will. With `SMTP_HOST` set,
-it sends through that SMTP server from `EMAIL_FROM`, logging in with `SMTP_USER`
-and `SMTP_PASSWORD` when both are set. Port 465 uses TLS from the start, and any
+The API sends email through the `EmailSender` port in `packages/application`:
+login links today, and invitations later. With `SMTP_HOST` set, it sends through
+that SMTP server from `EMAIL_FROM`, logging in with `SMTP_USER` and
+`SMTP_PASSWORD` when both are set. Port 465 uses TLS from the start, and any
 other port must offer STARTTLS, or the email is refused. Without `SMTP_HOST`,
-the API logs each email, body included, when `APP_ENV` is `development`, and
-sends none in `production`. A partial set, such as `SMTP_HOST` without
-`EMAIL_FROM`, stops the API at startup.
+the API logs each email, body included, when `APP_ENV` is `development`, so a
+login link can be followed from its output. In `production` it does not start
+without `SMTP_HOST`, because nobody could log in. A partial set, such as
+`SMTP_HOST` without `EMAIL_FROM`, stops the API at startup too.
 
 `packages/config` validates the application variables; `DATABASE_URL` stays
 redacted in logs. If you change `POSTGRES_PORT` or the credentials, change
@@ -118,16 +120,20 @@ containers (see [Database roles](#database-roles)).
 
 ## Application behavior
 
-| Endpoint            | Purpose                                                                                                             |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `GET /health/live`  | Process liveness; never touches PostgreSQL                                                                          |
-| `GET /health/ready` | PostgreSQL readiness (`select 1`, 5 second timeout); 503 when unavailable                                           |
-| `GET /health`       | Alias for readiness                                                                                                 |
-| `GET /users`        | Up to `limit` users (1–100, default 50), newest first; 400 for any other `limit`                                    |
-| `GET /users/:id`    | One user; 400 for a malformed id, 404 when unknown                                                                  |
-| `POST /users`       | 201 with the user; 400 for invalid input, 409 for a taken email, 413 > 4 KiB, 415 unless sent as `application/json` |
-| `GET /openapi.json` | OpenAPI 3.1 document generated from the endpoint contracts                                                          |
-| `GET /docs`         | Swagger UI for that document                                                                                        |
+| Endpoint                   | Purpose                                                                                                             |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `GET /health/live`         | Process liveness; never touches PostgreSQL                                                                          |
+| `GET /health/ready`        | PostgreSQL readiness (`select 1`, 5 second timeout); 503 when unavailable                                           |
+| `GET /health`              | Alias for readiness                                                                                                 |
+| `POST /auth/email/start`   | Emails the address a login link; 202 whether or not it has an account, 503 when the email cannot be sent            |
+| `GET /auth/email/callback` | What the link opens: sets the session cookie and redirects to the web app                                           |
+| `GET /auth/me`             | The logged-in user, their organization and role; 401 without a session                                              |
+| `POST /auth/logout`        | Ends the session and clears the cookie; 403 unless sent from the web app's origin                                   |
+| `GET /users`               | Up to `limit` users (1–100, default 50), newest first; 400 for any other `limit`                                    |
+| `GET /users/:id`           | One user; 400 for a malformed id, 404 when unknown                                                                  |
+| `POST /users`              | 201 with the user; 400 for invalid input, 409 for a taken email, 413 > 4 KiB, 415 unless sent as `application/json` |
+| `GET /openapi.json`        | OpenAPI 3.1 document generated from the endpoint contracts                                                          |
+| `GET /docs`                | Swagger UI for that document                                                                                        |
 
 Every error response has the same shape, and the contract lists each code an
 endpoint can return:
@@ -147,6 +153,39 @@ is `503 DATABASE_UNAVAILABLE`. Two codes belong to no endpoint: a request that
 matches no route is `404 NOT_FOUND`, and a failure the API did not expect, a
 defect, is `500 INTERNAL_ERROR`. Responses never carry the cause, and logs carry
 only safe diagnostics such as a SQLSTATE code.
+
+### Authentication
+
+A person logs in with a link the API emails them; there are no passwords.
+`POST /auth/email/start` sends the link, which is valid for 15 minutes and works
+once. Opening it creates a session, sets the session cookie and redirects to
+`WEB_ORIGIN`; a link that is unknown, expired or used redirects there with
+`?login=invalid-link`. An address is sent at most three links in 15 minutes, and
+the answer is 202 either way, so asking tells nothing about an address.
+
+- **Accounts.** The first login for an address creates its user, as the owner of
+  a new organization named after the address. Every user belongs to exactly one
+  organization, with a role: `owner`, `admin` or `member`. Addresses are
+  compared in lowercase.
+- **Sessions.** A session ends after `SESSION_IDLE_TIMEOUT` without use or
+  `SESSION_ABSOLUTE_TIMEOUT` after login, whichever comes first, or at
+  `POST /auth/logout`. Each request reads it from PostgreSQL, so logging out, or
+  deleting a user, takes effect on the next request. Only hashes of session and
+  link tokens are stored.
+- **The cookie.** `HttpOnly`, `SameSite=Lax`, `Path=/` and without a `Domain`,
+  so the browser sends it to the API's host alone. In production it is
+  `__Host-session` and `Secure`; in development, which serves plain HTTP, it is
+  `session`.
+- **Origin check.** `SameSite=Lax` does not stop a page on a sibling subdomain,
+  so a request that changes data with the cookie must carry `Origin` equal to
+  `WEB_ORIGIN`, or it is `403 FORBIDDEN_ORIGIN`.
+- **In a contract.** An endpoint or group behind the `Authentication` middleware
+  answers `401 UNAUTHENTICATED` without a session, and its handler reads the
+  caller as `CurrentUser`: the user's id, organization and role. Today only
+  `GET /auth/me` is behind it; the users endpoints are still public.
+
+Not built yet: per-IP rate limiting of `POST /auth/email/start`, deleting
+expired sessions and links, Google and Apple login, invitations and API keys.
 
 The API starts while the database is unavailable, because the connection pool
 opens connections on demand. Liveness stays 200 during an outage; readiness and
@@ -683,7 +722,8 @@ pnpm smoke:docker
 `scripts/smoke-docker.sh` starts the image in an isolated Compose project with a
 fresh database. It checks liveness and readiness, runs `scripts/smoke-api.ts`
 inside the API container (every endpoint, error status and the OpenAPI and docs
-pages), runs `worker-once`, checks that the CLI's `users list` prints the user
+pages), logs in with the link the API logged, reads `/auth/me` and logs out,
+runs `worker-once`, checks that the CLI's `users list` prints the user
 `smoke-api.ts` created, and runs `migrate` again. It checks that the web server
 hands the page `PUBLIC_API_URL`, serves `index.html` with its security headers
 for a page of the app and caches a hashed asset, has no database URL, and that

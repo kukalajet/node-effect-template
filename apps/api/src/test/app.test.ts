@@ -4,18 +4,14 @@ import { HttpRouter, HttpServer } from "effect/http";
 import { OpenApi } from "effect/http-api";
 
 import { Api } from "@node-effect/api-contract";
-import { DatabaseHealth, UserRepository } from "@node-effect/application";
 
 import { accessLog } from "../access-log.ts";
-import { ApiRoutes } from "../app.ts";
+import { ApiRoutes, provideRequestServices } from "../app.ts";
 
-const RequestServicesTest = Layer.mergeAll(
-  Layer.mock(DatabaseHealth, { check: Effect.void }),
-  Layer.mock(UserRepository, { list: () => Effect.succeed([]) }),
-);
+import { RequestServicesTest } from "./request-services.fixtures.ts";
 
 const TestRoutes = ApiRoutes.pipe(
-  HttpRouter.provideRequest(RequestServicesTest),
+  provideRequestServices(RequestServicesTest),
   Layer.provide(HttpServer.layerServices),
 );
 
@@ -34,6 +30,30 @@ const documentedOperations = [
   { method: "get", path: "/health/live", success: 200, errors: [] },
   { method: "get", path: "/health/ready", success: 200, errors: [503] },
   { method: "get", path: "/health", success: 200, errors: [503] },
+  {
+    method: "post",
+    path: "/auth/email/start",
+    success: 202,
+    errors: [400, 413, 415, 500, 503],
+  },
+  {
+    method: "get",
+    path: "/auth/email/callback",
+    success: 302,
+    errors: [400, 500],
+  },
+  {
+    method: "post",
+    path: "/auth/logout",
+    success: 204,
+    errors: [400, 403, 500],
+  },
+  {
+    method: "get",
+    path: "/auth/me",
+    success: 200,
+    errors: [400, 401, 403, 500],
+  },
   { method: "get", path: "/users", success: 200, errors: [400, 500] },
   {
     method: "get",
@@ -178,6 +198,35 @@ describe("API composition", () => {
     );
 
     assert.include(died.cause, "findById");
+  });
+});
+
+describe("provideRequestServices", () => {
+  it("builds the services once for handlers and middleware", async () => {
+    let builds = 0;
+
+    const CountedServices = Layer.effectDiscard(
+      Effect.sync(() => {
+        builds += 1;
+      }),
+    ).pipe(Layer.merge(RequestServicesTest));
+
+    const { dispose, handler } = HttpRouter.toWebHandler(
+      ApiRoutes.pipe(
+        provideRequestServices(CountedServices),
+        Layer.provide(HttpServer.layerServices),
+      ),
+      { disableLogger: true },
+    );
+
+    try {
+      const response = await handler(get("/auth/me"));
+
+      assert.strictEqual(response.status, 401);
+      assert.strictEqual(builds, 1);
+    } finally {
+      await dispose();
+    }
   });
 });
 

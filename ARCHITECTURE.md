@@ -35,9 +35,11 @@ The rules behind the diagram are more important than the exact folders:
 - `api-contract` depends on `domain`. It owns the HTTP contract: every
   endpoint's method, path, params, payload, success and error schemas, the
   public error envelope, and what the server must implement for them, the
-  `RequestValidation` middleware and the JSON body limit. It holds no handlers
-  and no server code, so a client derives its calls from the same contract the
-  API serves.
+  `RequestValidation` and `Authentication` middlewares and the JSON body limit.
+  `Authentication` provides `CurrentUser`, the caller of the request, which
+  therefore lives in `domain`, where the contract and the use cases that read it
+  can both import it. It holds no handlers and no server code, so a client
+  derives its calls from the same contract the API serves.
 - `database` is an outbound adapter. It depends on application contracts and
   domain types, and owns PostgreSQL, Drizzle, tables, row mappings, live
   repository implementations, and the migration entry point.
@@ -91,7 +93,14 @@ apps/
     api-middleware.ts             # RequestValidationLive: schema errors to 400
     request-body.ts               # size-limited JSON body reader
     http-errors.ts                # persistence failures to logged 500 or 503
-    email/                        # EmailSender adapters: SMTP, the console, none; chosen by APP_ENV
+    email/                        # EmailSender adapters: SMTP, or the console in development
+    auth/
+      routes.ts                   # login link, its callback, logout and /auth/me
+      authentication-live.ts      # Authentication: the session cookie's caller, or 401
+      session-cookie.ts           # the cookie's name and attributes, read, set and cleared
+      web-origin.ts               # WEB_ORIGIN, and the origin check for requests that change data
+      auth-http-live.ts           # login's settings from the environment
+      test/
     health/
       routes.ts                   # handlers
       test/routes.test.ts
@@ -152,23 +161,33 @@ packages/
   domain/
     index.ts                      # public package API
     src/user.ts                   # domain values, models, and errors
+    src/organization.ts           # organizations and the roles of their members
+    src/auth.ts                   # the caller of a request (CurrentUser), login errors
   api-contract/
     index.ts
     src/api-contract.ts           # root HttpApi: every group, OpenAPI metadata
     src/api-schemas.ts            # public error envelope, shared responses
     src/request-validation.ts     # RequestValidation: the middleware a group declares
     src/json-body-limit.ts        # withJsonBodyLimit: a JSON endpoint's body limit
+    src/authentication.ts         # Authentication: the middleware a group or endpoint declares
     src/health/api-contract.ts    # HttpApiGroup: endpoints and their schemas
+    src/auth/api-contract.ts
     src/users/api-contract.ts
   application/
     index.ts
     src/database-health.ts        # readiness port: does the database answer
     src/persistence-failure.ts    # persistence failure fields, report, redaction, reportFailure
     src/users/user-repository.ts  # abstract service (port) and its error
+    src/email-sender.ts           # port: one plain-text email
+    src/auth/                     # login's ports (sessions, login links, identities) and use cases
+    src/organizations/organization-store.ts
   config/
     index.ts
     src/app-config.ts             # AppConfig, read by the API, the worker and the CLI
     src/runtime-role-config.ts    # the runtime role's name and password, read by migrate only
+    src/email-config.ts           # the SMTP settings, read by the API only
+    src/auth-config.ts            # the session's lifetime and the API's public URL, read by the API only
+    src/web-config.ts             # WEB_ORIGIN, and the web server's settings
     src/logging.ts                # LoggingLive: JSON lines with trace ids, at LOG_LEVEL; StderrLoggingLive, for the CLI
   database/
     index.ts
@@ -180,6 +199,8 @@ packages/
     src/runtime-role.ts           # the role the API, the worker and the CLI connect as, which migrate provisions
     src/users/schema.ts           # Drizzle table and row schemas
     src/users/user-repository-live.ts
+    src/organizations/            # organizations and memberships: tables, OrganizationStoreLive
+    src/auth/                     # identities, sessions and login links: tables and store adapters
     src/test/                     # fake PgClient, migrated-database fixtures
     src/users/test/
 
@@ -275,8 +296,14 @@ Keep the contract, implementation, composition, and test replacement separate:
    ).pipe(Layer.provide(DatabaseLive), Layer.provide(PgClientLive));
    ```
 
-   `main.ts` provides it to the routes with `HttpRouter.provideRequest`, and
-   provides `AppConfig.layer` to the server last. The worker's
+   `main.ts` provides it to the routes with `provideRequestServices` from
+   `app.ts`, and provides `AppConfig.layer` to the server last.
+   `provideRequestServices` gives the layer to the routes twice:
+   `HttpRouter.provideRequest` for the handlers, which read their services per
+   request, and `Layer.provide` for the `Authentication` middleware, which
+   HttpApi gives no services of its own, so `AuthenticationLive` reads the ones
+   it needs when the routes are built. It is one layer, built once, so both
+   share the pool; `test/app.test.ts` checks that. The worker's
    `worker-runtime.ts` builds the same chain and ends it with
    `Layer.provideMerge(AppConfig.layer)`: `PgClientLive` and the worker program
    both read `AppConfig`, and one layer builds it once for both. The CLI's
@@ -366,6 +393,12 @@ Errors follow these conventions:
   first: its own JSON decoding cannot answer 413, and past `MaxBodySize` it
   fails the request as a defect. A contract without the payload or the limit
   dies when the body is read, naming the endpoint.
+- An endpoint or group that needs a logged-in caller declares
+  `.middleware(Authentication)`. Without a valid session it answers
+  `401 UNAUTHENTICATED`, and a request that changes data from any origin but
+  `WEB_ORIGIN` `403 FORBIDDEN_ORIGIN`, before its handler runs. The handler, and
+  any use case it calls, reads the caller as `CurrentUser`, and takes the
+  organization from there, never from the request.
 - A persistence failure becomes `500 DATABASE_ERROR`, or
   `503 DATABASE_UNAVAILABLE` for readiness, through `http-errors.ts`.
 - The server answers two errors by itself, outside any contract, and without a
@@ -598,7 +631,9 @@ service with `Layer.succeed` or `Layer.mock` beside the test that needs it.
 Module mocking fails lint.
 
 - **API tests** serve one handler group with `serveGroup(group, handlers)` from
-  `apps/api/src/test/group-server.fixtures.ts`, given fake services. It checks
+  `apps/api/src/test/group-server.fixtures.ts`, given fake services. A test of
+  how the whole API is put together takes them from
+  `request-services.fixtures.ts`, which a new port must be added to. It checks
   every response against the contract: the contract must document the route the
   router matched and the status, and the body must match a schema declared for
   that status. It disposes of the server when the test finishes.

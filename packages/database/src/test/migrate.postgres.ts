@@ -23,29 +23,48 @@ const migrationsFolder = join(import.meta.dirname, "../../../../drizzle");
 
 const migrationNames = readdirSync(migrationsFolder).sort();
 
+const SnapshotEntity = Schema.Struct({
+  entityType: Schema.String,
+  name: Schema.String,
+});
+
 // The part of the snapshot drizzle-kit writes beside each migration that lists
-// the schema's entities, tables among them, as of that migration.
+// the schema's entities, tables among them. The first migration's snapshot
+// lists them all (`ddl`); each later one lists what its migration created or
+// dropped (`deltas`).
 const MigrationSnapshot = Schema.fromJsonString(
   Schema.Struct({
-    ddl: Schema.Array(
-      Schema.Struct({ entityType: Schema.String, name: Schema.String }),
+    ddl: Schema.optionalKey(Schema.Array(SnapshotEntity)),
+    deltas: Schema.optionalKey(
+      Schema.Array(Schema.Struct({ op: Schema.String, row: SnapshotEntity })),
     ),
   }),
 );
 
-// The tables the migrations leave behind, from the latest snapshot, so the
-// check holds whatever tables a project adds or later drops.
+const decodeSnapshot = Schema.decodeUnknownSync(MigrationSnapshot);
+
+// The tables the migrations leave behind, from their snapshots in order, so
+// the check holds whatever tables a project adds or later drops.
 const migratedTableNames = () => {
-  const latest = migrationNames.at(-1);
-  assert.isDefined(latest);
+  const tables = new Set<string>();
 
-  const snapshot = Schema.decodeUnknownSync(MigrationSnapshot)(
-    readFileSync(join(migrationsFolder, latest, "snapshot.json"), "utf8"),
-  );
+  for (const migration of migrationNames) {
+    const snapshot = decodeSnapshot(
+      readFileSync(join(migrationsFolder, migration, "snapshot.json"), "utf8"),
+    );
 
-  return snapshot.ddl
-    .filter((entity) => entity.entityType === "tables")
-    .map((entity) => entity.name);
+    for (const entity of snapshot.ddl ?? []) {
+      if (entity.entityType === "tables") tables.add(entity.name);
+    }
+
+    for (const { op, row } of snapshot.deltas ?? []) {
+      if (row.entityType !== "tables") continue;
+      if (op === "create") tables.add(row.name);
+      if (op === "drop") tables.delete(row.name);
+    }
+  }
+
+  return [...tables];
 };
 
 // The test schema is first on the search path. Keeping the journal there too

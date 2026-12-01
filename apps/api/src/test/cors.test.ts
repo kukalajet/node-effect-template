@@ -1,21 +1,14 @@
 import { assert, describe, it } from "@effect/vitest";
-import { Effect, Layer } from "effect";
+import { Layer } from "effect";
 import { HttpRouter, HttpServer } from "effect/http";
 
-import { DatabaseHealth, UserRepository } from "@node-effect/application";
-
-import { ApiRoutes } from "../app.ts";
+import { ApiRoutes, provideRequestServices } from "../app.ts";
 import { apiCors } from "../cors.ts";
 
-const webOrigin = "https://app.example.com";
-
-const RequestServicesTest = Layer.mergeAll(
-  Layer.mock(DatabaseHealth, { check: Effect.void }),
-  Layer.mock(UserRepository, { list: () => Effect.succeed([]) }),
-);
+import { RequestServicesTest, webOrigin } from "./request-services.fixtures.ts";
 
 const TestRoutes = Layer.mergeAll(
-  ApiRoutes.pipe(HttpRouter.provideRequest(RequestServicesTest)),
+  ApiRoutes.pipe(provideRequestServices(RequestServicesTest)),
   apiCors(webOrigin),
 ).pipe(Layer.provide(HttpServer.layerServices));
 

@@ -27,6 +27,28 @@ business exception
 It can read and write the application's data but cannot change the schema, which
 only the database's owner can. _Avoid_: app role, application user
 
+### Authentication
+
+**Organization**: The owner of data. Every user belongs to exactly one. _Avoid_:
+tenant, team, workspace
+
+**Membership**: A user's place in their organization, with their role.
+
+**Role**: What a member may do in their organization: owner, admin or member.
+_Avoid_: permission level
+
+**Identity**: A way a user logs in: who they are to one provider, such as their
+address for email. _Avoid_: account, credential
+
+**Login link**: An emailed link that logs its holder in, once, within 15
+minutes. _Avoid_: magic link
+
+**Session**: A login, from following a login link until it expires or the user
+logs out. _Avoid_: token
+
+**Caller**: Who a request comes from: a logged-in user, with their organization
+and role. A handler reads it as `CurrentUser`. _Avoid_: principal, actor
+
 ### Worker
 
 **Job**: A named piece of recurring work the worker does. _Avoid_: task, worker

@@ -4,13 +4,26 @@ export {
   BadRequestResponse,
   DatabaseErrorResponse,
   DatabaseUnavailableResponse,
+  ForbiddenOriginResponse,
   InternalErrorResponse,
   NotFoundResponse,
   PayloadTooLargeResponse,
   publicError,
   PublicErrorEnvelope,
+  UnauthorizedResponse,
   UnsupportedMediaTypeResponse,
 } from "./src/api-schemas.ts";
+
+export {
+  AuthApi,
+  EmailCallbackQuery,
+  emailCallbackPath,
+  EmailUnavailableResponse,
+  MeResponse,
+  StartEmailLoginSchema,
+} from "./src/auth/api-contract.ts";
+
+export { Authentication } from "./src/authentication.ts";
 
 export {
   HealthApi,

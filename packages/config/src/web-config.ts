@@ -40,4 +40,4 @@ const webServerConfig = Config.all({
 });
 type WebServerConfig = Readonly<Config.Success<typeof webServerConfig>>;
 
-export { type WebServerConfig, webOriginConfig, webServerConfig };
+export { isHttpUrl, type WebServerConfig, webOriginConfig, webServerConfig };

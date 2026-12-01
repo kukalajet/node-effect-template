@@ -10,6 +10,8 @@ import {
 
 import { Api } from "@node-effect/api-contract";
 
+import { provideRequestServices } from "../app.ts";
+
 // The route the router matched for a request: its method and path pattern.
 type MatchedRoute = { readonly method: string; readonly path: string };
 
@@ -100,23 +102,33 @@ const assertContractResponse = async <
   );
 };
 
+// The services a handlers layer needs: those its handlers read per request,
+// and those its middleware reads when the routes are built.
+type ServicesOf<Requires> =
+  Requires extends HttpRouter.Request<"Requires", infer Services>
+    ? Services
+    : Requires;
+
 // Serves one group of the API, as a test file states once. `serve(services)`
-// provides the services its handlers read per request and returns a server
+// provides the services its handlers and middleware read and returns a server
 // whose `fetch` checks every response against the group's contract. The server
 // is disposed when the test finishes.
 const serveGroup =
-  <Group extends HttpApiGroup.Constraint, Services = never>(
+  <Group extends HttpApiGroup.Constraint, Requires = never>(
     group: Group,
     handlers: Layer.Layer<
       HttpApiGroup.ToService<typeof Api.identifier, Group>,
       never,
-      HttpRouter.Request<"Requires", Services>
+      Requires
     >,
   ) =>
-  (services: Layer.Layer<Services>) => {
+  (services: Layer.Layer<ServicesOf<Requires>>) => {
     const api = HttpApi.make(Api.identifier).add(group);
     const matchedRoutes = new WeakMap<object, MatchedRoute>();
 
+    // SAFETY: `services` provides everything `Requires` names, per request
+    // and when the routes are built, so nothing is left to require. The
+    // generic `Requires` hides that from TypeScript.
     const routes = HttpApiBuilder.layer(api).pipe(
       Layer.provide(handlers),
       Layer.provide(recordMatchedRoutes(matchedRoutes)),
@@ -124,16 +136,14 @@ const serveGroup =
       // Handlers log the failures they map; http-errors.test.ts checks those
       // logs.
       Layer.provide(Logger.layer([])),
-      HttpRouter.provideRequest(services),
-    );
+      provideRequestServices(services),
+    ) as Layer.Layer<never>;
 
-    const web = HttpRouter.toWebHandler(routes, { disableLogger: true });
-    onTestFinished(web.dispose);
+    const { dispose, handler } = HttpRouter.toWebHandler(routes, {
+      disableLogger: true,
+    });
 
-    // SAFETY: `services` provides what the handlers require per request, so
-    // the handler needs no request context. The generic `Services` hides that
-    // from TypeScript, which then asks for one.
-    const handler = web.handler as (request: Request) => Promise<Response>;
+    onTestFinished(dispose);
 
     return {
       fetch: async (request: Request) => {

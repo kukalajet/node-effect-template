@@ -18,6 +18,7 @@ const apiEnv = {
   API_HOST: "127.0.0.1",
   APP_ENV: "development",
   DATABASE_URL: "postgresql://app@127.0.0.1:1/app",
+  PUBLIC_API_URL: "http://localhost:8000",
   WEB_ORIGIN: "http://localhost:5173",
 };
 
@@ -141,6 +142,16 @@ describe("apps/api/src/main.ts", () => {
     );
 
     assert.include(lines[0]?.cause, "API_PORT");
+  });
+
+  it("does not start in production without an SMTP server", () => {
+    const { status, stdout } = spawnSync(process.execPath, [mainPath], {
+      env: { ...apiEnv, APP_ENV: "production" },
+      encoding: "utf8",
+    });
+
+    assert.strictEqual(status, 1);
+    assert.include(stdout, "SMTP_HOST");
   });
 
   it("reports a DATABASE_URL it cannot parse by safe diagnostics, and exits 1", () => {

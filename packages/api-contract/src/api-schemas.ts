@@ -33,6 +33,20 @@ const BadRequestResponse = publicError(
   "The request payload is invalid",
 );
 
+const UnauthorizedResponse = publicError(
+  401,
+  "UNAUTHENTICATED",
+  "Log in to continue",
+);
+
+// A request that changes data with the session cookie must come from the web
+// app's own origin.
+const ForbiddenOriginResponse = publicError(
+  403,
+  "FORBIDDEN_ORIGIN",
+  "The request comes from another site",
+);
+
 const NotFoundResponse = publicError(404, "NOT_FOUND", "Route not found");
 
 const PayloadTooLargeResponse = publicError(
@@ -69,10 +83,12 @@ export {
   BadRequestResponse,
   DatabaseErrorResponse,
   DatabaseUnavailableResponse,
+  ForbiddenOriginResponse,
   InternalErrorResponse,
   NotFoundResponse,
   PayloadTooLargeResponse,
   publicError,
   PublicErrorEnvelope,
+  UnauthorizedResponse,
   UnsupportedMediaTypeResponse,
 };

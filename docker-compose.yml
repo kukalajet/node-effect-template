@@ -86,7 +86,13 @@ services:
     profiles: ["app"]
     environment:
       <<: *app-environment
-      # Email (README, Environment). Without SMTP_HOST the API sends none.
+      # Login (README, Authentication): where an emailed login link points,
+      # and how long a session lasts.
+      PUBLIC_API_URL: ${PUBLIC_API_URL:-http://127.0.0.1:8000}
+      SESSION_IDLE_TIMEOUT: ${SESSION_IDLE_TIMEOUT:-24 hours}
+      SESSION_ABSOLUTE_TIMEOUT: ${SESSION_ABSOLUTE_TIMEOUT:-7 days}
+      # Email (README, Environment). Without SMTP_HOST the API logs each email
+      # instead of sending it.
       SMTP_HOST: ${SMTP_HOST:-}
       SMTP_PORT: ${SMTP_PORT:-587}
       SMTP_USER: ${SMTP_USER:-}

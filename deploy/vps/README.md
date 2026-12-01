@@ -218,7 +218,8 @@ loopback; keep it that way, because published ports bypass `ufw`.
    `api:8000`, and `app.example.com` with URL `web:8080`. `cloudflared` resolves
    `api` and `web` on the Compose network. Put both in `.env` as
    `PUBLIC_API_URL=https://api.example.com` and
-   `WEB_ORIGIN=https://app.example.com`.
+   `WEB_ORIGIN=https://app.example.com`. Emailed login links point at the API
+   hostname, and the API sends the browser on to the app hostname.
 3. In the zone, turn on **Always Use HTTPS** and add a Cache Rule that bypasses
    the cache for the API hostname. The web server sets its own `Cache-Control`
    headers, which Cloudflare follows for the app hostname.

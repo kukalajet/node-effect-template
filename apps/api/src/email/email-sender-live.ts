@@ -1,25 +1,28 @@
-import { Effect, Layer, Option } from "effect";
+import { Config, ConfigProvider, Effect, Layer, Option } from "effect";
 
-import { EmailSender, EmailSendFailed } from "@node-effect/application";
+import { EmailSender } from "@node-effect/application";
 import { type AppEnv, type SmtpSettings } from "@node-effect/config";
 
 import { ConsoleEmailSenderLive } from "./console-email-sender.ts";
 import { SmtpEmailSenderLive } from "./smtp-email-sender.ts";
 
-// Production without an SMTP server sends nothing: every send fails, and the
-// features that email, such as magic-link login, stay off (see the auth design).
-const NoEmailSenderLive = Layer.succeed(
+// Login emails a link, and production has no console to read it from, so the
+// API does not start there without an SMTP server.
+const NoEmailSenderLive = Layer.effect(
   EmailSender,
-  EmailSender.of({
-    send: () =>
-      Effect.fail(
-        new EmailSendFailed({ reason: "No SMTP server is configured" }),
-      ),
-  }),
+  Effect.fail(
+    new Config.ConfigError(
+      new ConfigProvider.SourceError({
+        message:
+          "Login by email needs an SMTP server in production: set SMTP_HOST and EMAIL_FROM",
+      }),
+    ),
+  ),
 );
 
 // The sender for where the API runs: SMTP whenever SMTP_HOST is set, and
-// otherwise the console in development and nothing in production.
+// otherwise the console in development. Production without SMTP fails to
+// build.
 const emailSenderLayer = (
   appEnv: AppEnv,
   smtp: Option.Option<SmtpSettings>,

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs the built image against a real PostgreSQL in an isolated Compose project:
 # migrations, API, web server, worker-once and CLI smoke checks, CORS for the
-# web app's origin, the API's access log, the
+# web app's origin, login by an emailed link, the API's access log, the
 # API and worker connected as the non-superuser runtime role, liveness that
 # survives a database outage, the fail-fast worker's restart and recovery, and
 # data kept in the volume.
@@ -112,6 +112,30 @@ cors_headers=$(curl --fail --silent --show-error --dump-header - --output /dev/n
   --header 'access-control-request-method: POST' "http://$address/users")
 grep -i -F "access-control-allow-origin: $WEB_ORIGIN" <<< "$cors_headers" > /dev/null
 grep -i -F 'access-control-allow-credentials: true' <<< "$cors_headers" > /dev/null
+
+# Login, end to end: smoke-api.ts asked for a link, which development logs
+# instead of emailing. Following it sets the session cookie and redirects to
+# the web app; the cookie then names the new user, an owner of their own
+# organization, until they log out. The link works once.
+cookies=$(mktemp)
+login_token=$("${compose[@]}" logs --no-color api | grep -o -E 'token=[0-9a-f]{64}' | tail -n 1)
+test -n "$login_token"
+login_headers=$(curl --silent --show-error --dump-header - --output /dev/null \
+  --cookie-jar "$cookies" "http://$address/auth/email/callback?$login_token")
+grep -i -F "location: $WEB_ORIGIN/" <<< "$login_headers" > /dev/null
+grep -i -E 'set-cookie: session=[0-9a-f]{64}; .*HttpOnly; SameSite=Lax' <<< "$login_headers" > /dev/null
+curl --fail --silent --show-error --cookie "$cookies" "http://$address/auth/me" |
+  grep -F '"email":"smoke@example.com"' | grep -F '"role":"owner"' > /dev/null
+curl --silent --show-error --dump-header - --output /dev/null \
+  "http://$address/auth/email/callback?$login_token" |
+  grep -i -F "location: $WEB_ORIGIN/?login=invalid-link" > /dev/null
+status=$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' \
+  --cookie "$cookies" --request POST --header "origin: $WEB_ORIGIN" "http://$address/auth/logout")
+test "$status" = 204
+status=$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' \
+  --cookie "$cookies" "http://$address/auth/me")
+test "$status" = 401
+rm -f "$cookies"
 
 # The access log has a line per request, with the trace id and Cloudflare's ray
 # id but not the query string, and none for the passing health probes above,

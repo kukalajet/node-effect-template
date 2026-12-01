@@ -10,7 +10,7 @@ import { AppConfig, LoggingLive, webOriginConfig } from "@node-effect/config";
 import { databaseFailureRedaction } from "@node-effect/database";
 
 import { accessLog } from "./access-log.ts";
-import { ApiRoutes } from "./app.ts";
+import { ApiRoutes, provideRequestServices } from "./app.ts";
 import { apiCors } from "./cors.ts";
 import { RequestServicesLive } from "./request-services-live.ts";
 
@@ -46,7 +46,7 @@ const CorsLive = Layer.unwrap(Effect.map(webOriginConfig, apiCors));
 
 const ServerLive = HttpRouter.serve(
   Layer.mergeAll(
-    ApiRoutes.pipe(HttpRouter.provideRequest(RequestServicesLive)),
+    ApiRoutes.pipe(provideRequestServices(RequestServicesLive)),
     CorsLive,
   ),
   { disableLogger: true, middleware: accessLog },

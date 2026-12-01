@@ -114,6 +114,23 @@ await expectStatus("/users", 415, {
   headers: { "content-type": "text/plain" },
 });
 
+// Login without a session: who is logged in is nobody, asking for a link is
+// accepted, and logging out from no origin is refused. smoke-docker.sh follows
+// the link, which only the API's log holds.
+ok(isObject(openapi.paths) && "/auth/me" in openapi.paths, "lists /auth/me");
+
+deepStrictEqual(await (await request("/auth/me", 401)).json(), {
+  error: { code: "UNAUTHENTICATED", message: "Log in to continue" },
+});
+
+await expectStatus("/auth/email/start", 202, {
+  method: "POST",
+  headers: { "content-type": "application/json" },
+  body: JSON.stringify({ email: "smoke@example.com" }),
+});
+
+await expectStatus("/auth/logout", 403, { method: "POST" });
+
 const notFound = { error: { code: "NOT_FOUND", message: "Route not found" } };
 deepStrictEqual(await (await request("/not-a-route", 404)).json(), notFound);
 

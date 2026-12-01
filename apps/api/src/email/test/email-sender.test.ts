@@ -81,13 +81,14 @@ describe("emailSenderLayer", () => {
     }),
   );
 
-  it.effect("sends nothing in production without SMTP", () =>
+  it.effect("fails to build in production without SMTP", () =>
     Effect.gen(function* () {
       const exit = yield* sendThrough(
         emailSenderLayer("production", Option.none()),
       );
 
-      assert.isTrue(Exit.isFailure(exit));
+      assert(Exit.isFailure(exit));
+      assert.include(String(exit.cause), "SMTP_HOST");
     }),
   );
 

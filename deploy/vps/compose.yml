@@ -104,12 +104,18 @@ services:
     <<: *app
     environment:
       <<: *app-environment
-      # Email (README, Environment). Without SMTP_HOST the API sends none.
-      SMTP_HOST: ${SMTP_HOST:-}
+      # Login (README, Authentication): where an emailed login link points,
+      # and how long a session lasts.
+      PUBLIC_API_URL: ${PUBLIC_API_URL:?Set it in .env}
+      SESSION_IDLE_TIMEOUT: ${SESSION_IDLE_TIMEOUT:-24 hours}
+      SESSION_ABSOLUTE_TIMEOUT: ${SESSION_ABSOLUTE_TIMEOUT:-7 days}
+      # Email (README, Environment). Login emails a link, so the API does not
+      # start without SMTP_HOST and EMAIL_FROM.
+      SMTP_HOST: ${SMTP_HOST:?Set it in .env}
       SMTP_PORT: ${SMTP_PORT:-587}
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
-      EMAIL_FROM: ${EMAIL_FROM:-}
+      EMAIL_FROM: ${EMAIL_FROM:?Set it in .env}
     stop_grace_period: 15s
     mem_limit: 1g
     depends_on:
