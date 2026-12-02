@@ -9,7 +9,6 @@ const timings = { intervalMs: 1000, passTimeoutMs };
 
 const jobFailure = new Error("JOB_FAILURE");
 
-// A job whose pass adds its name to `ran`, `delayMs` after the pass starts.
 const recordingJob = (name: string, ran: Array<string>, delayMs = 0) => ({
   name,
   pass: () =>
@@ -27,7 +26,6 @@ const failingJob = (name: string) => ({
   pass: () => Effect.fail(jobFailure),
 });
 
-// A job whose pass never finishes on its own.
 const stalledJob = (name: string) => ({ name, pass: () => Effect.never });
 
 describe("runJobsOnce", () => {

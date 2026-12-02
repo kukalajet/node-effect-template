@@ -33,7 +33,6 @@ const cfRayOf = (request: HttpServerRequest.HttpServerRequest) => {
   return cfRay;
 };
 
-// Where a request target's path ends: its query string or fragment.
 const pathEnd = /[?#]/;
 
 // The query string can carry tokens or personal data, so only the path is

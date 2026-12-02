@@ -18,8 +18,6 @@ const serverErrorResponses = [NotFoundResponse, InternalErrorResponse].map(
   ({ status, body }) => HttpServerResponse.jsonUnsafe(body, { status }),
 );
 
-// A 404 or a 500 that has no body, in the envelope; any other response as it
-// is.
 const inEnvelope = (response: HttpServerResponse.HttpServerResponse) => {
   if (response.body._tag !== "Empty") return response;
 

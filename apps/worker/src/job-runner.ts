@@ -1,6 +1,5 @@
 import { Cause, Effect, Schedule } from "effect";
 
-// A piece of recurring work the worker does, one pass at a time.
 type WorkerJob = {
   // Names the job in its pass timeout's TimeoutError.
   readonly name: string;
@@ -13,8 +12,6 @@ type JobTable = readonly [WorkerJob, ...ReadonlyArray<WorkerJob>];
 
 type JobPass<Jobs extends JobTable> = ReturnType<Jobs[number]["pass"]>;
 
-// Running a job table fails as any of its passes can, or with a pass timeout,
-// and needs what every pass needs.
 type JobsRun<Jobs extends JobTable> = Effect.Effect<
   void,
   Effect.Error<JobPass<Jobs>> | Cause.TimeoutError,
@@ -41,7 +38,7 @@ const runJobPass = (job: WorkerJob, timeoutMs: number) =>
   );
 
 // One pass of every job, in order; the first failure ends it, so later jobs do
-// not run. `once.ts` runs this.
+// not run.
 // SAFETY: every pass run here comes from `jobs`, so what it fails with and what
 // it needs belong to JobsRun<Jobs>; typing a job as WorkerJob only forgets
 // which job it was.
@@ -57,8 +54,7 @@ const runJobsOnce = <const Jobs extends JobTable>(
 // waits `intervalMs` after a pass finishes, so passes of one job never overlap.
 // The first failure interrupts every loop and fails the worker; the process
 // supervisor (Compose `restart: unless-stopped`) starts it again. The loops run
-// outside any span, so each pass starts a trace of its own. `main.ts` runs
-// this.
+// outside any span, so each pass starts a trace of its own.
 // SAFETY: as in runJobsOnce, every pass run here comes from `jobs`.
 const pollJobs = <const Jobs extends JobTable>(
   jobs: Jobs,

@@ -34,7 +34,6 @@ const probeCommand = (handler: Effect.Effect<void, unknown>) =>
     () => handler,
   );
 
-// The code main.ts exits with when its program ends as `exit` does.
 const exitCodeOf = (exit: Exit.Exit<unknown, unknown>) => {
   let code: number | undefined;
 
@@ -45,7 +44,6 @@ const exitCodeOf = (exit: Exit.Exit<unknown, unknown>) => {
   return code;
 };
 
-// Logs `cause` with the CLI's failure reporter and returns the JSON lines.
 const reportedLines = (cause: Cause.Cause<unknown>) =>
   Effect.gen(function* () {
     const lines: Array<string> = [];
@@ -59,8 +57,6 @@ const reportedLines = (cause: Cause.Cause<unknown>) =>
     return lines;
   });
 
-// Runs `probe <args>` and reports how it ended, as main.ts does, returning
-// what effect/cli printed and the JSON lines the reporter logged.
 const runReported = (
   handler: Effect.Effect<void, unknown>,
   ...args: ReadonlyArray<string>

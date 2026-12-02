@@ -51,7 +51,6 @@ const capture = (path: string, pattern: RegExp) => {
   return value;
 };
 
-// Fails unless every place pins the same value, listing what each one pins.
 const assertSamePin = (
   subject: string,
   pins: Readonly<Record<string, string | undefined>>,
@@ -145,7 +144,6 @@ const printedTypescript =
 
 const effectTscVersion = `Version ${printedTypescript}+effect-tsgo.${effectTsgo}`;
 
-// Runs `node <script> --version`.
 const printVersion = (script: string) =>
   spawnSync(process.execPath, [script, "--version"], {
     cwd: repositoryUrl,

@@ -117,8 +117,6 @@ const isIgnoredDirectory = (rootPath: string, directoryPath: string) =>
   ignoredDirectoryNames.has(basename(directoryPath)) ||
   ignoredDirectoryPaths.has(relative(rootPath, directoryPath));
 
-// Rewrites `filePath` when it is a text file that names the template. Returns
-// whether it changed.
 const replaceInFile = async (filePath: string, projectName: string) => {
   const source = decodeText(await readFile(filePath));
   if (source === undefined) return false;
@@ -132,8 +130,7 @@ const replaceInFile = async (filePath: string, projectName: string) => {
 };
 
 // Symbolic links are neither files nor directories here, so they are left
-// alone along with whatever they point to. Returns the changed files' paths
-// relative to `rootPath`.
+// alone along with whatever they point to.
 const replaceInDirectory = async (
   rootPath: string,
   directoryPath: string,

@@ -6,8 +6,7 @@ import { Result, Schema } from "effect";
 // Fails when the schema files and the migrations in drizzle/ have drifted
 // apart. `drizzle-kit check` (1.0.0-rc.5) compares them, but reports a
 // difference as a warning and still exits 0, so a schema change without its
-// migration, such as a new index that no test notices, would pass. Run by
-// `pnpm db:verify` and `pnpm check`.
+// migration, such as a new index that no test notices, would pass.
 
 // What `drizzle-kit check --output json` prints on stdout. The warning kinds
 // are `schema_changed`, `merge_needed` and `not_compared` (the schema files

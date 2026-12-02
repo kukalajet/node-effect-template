@@ -1,8 +1,6 @@
 name: Release
 
-# Production release on every push to main, with manual dispatch available: the
-# full CI first, then the image (publish), then bin/release on the server
-# (deploy) with the image's digest. See deploy/vps/README.md for the server side.
+# See deploy/vps/README.md for the server side.
 on:
   push:
     branches: [main]
@@ -17,8 +15,6 @@ concurrency:
   queue: max
 
 jobs:
-  # Checks, static checks, the image smoke test and scan, and the PostgreSQL
-  # tests gate every release.
   ci:
     # `./` already calls ci.yml from this run's commit. zizmor prefers GitHub's
     # `$/` self-repository syntax, but actionlint 1.7.12 rejects it and would no
@@ -27,8 +23,7 @@ jobs:
     permissions:
       contents: read
 
-  # Builds, smoke-tests and publishes the image. It can write packages but never
-  # sees the server's SSH key.
+  # It can write packages but never sees the server's SSH key.
   publish:
     needs: ci
     # PRODUCTION_HOST must be a repository variable: this condition is evaluated
@@ -93,8 +88,8 @@ jobs:
           echo "digest=$digest" >> "$GITHUB_OUTPUT"
           echo "Published \`$APP_IMAGE@$digest\`" >> "$GITHUB_STEP_SUMMARY"
 
-  # Sends the commit and digest to the server. It holds the SSH key, runs no
-  # repository code and its token has no permissions.
+  # It holds the SSH key, runs no repository code and its token has no
+  # permissions.
   deploy:
     needs: publish
     if: github.ref == 'refs/heads/main' && vars.PRODUCTION_HOST != ''

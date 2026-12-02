@@ -48,7 +48,6 @@ const serve = serveGroup(ProbeGroup, ProbeHandlers);
 
 const get = (path: string) => new Request(`http://localhost${path}`);
 
-// The message the server's `fetch` fails with for `request`.
 const failureOf = async (request: Request) => {
   const failure: unknown = await serve(Layer.empty)
     .fetch(request)

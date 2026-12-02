@@ -10,7 +10,6 @@ import {
 
 import { Api } from "@node-effect/api-contract";
 
-// The route the router matched for a request: its method and path pattern.
 type MatchedRoute = { readonly method: string; readonly path: string };
 
 // Records the route the router matched for each request, keyed by the web
@@ -27,8 +26,6 @@ const recordMatchedRoutes = (matched: WeakMap<object, MatchedRoute>) =>
     }),
   ).layer;
 
-// The schemas `api` declares for the status of `response` from the endpoint
-// at `route`.
 const declaredResponseSchemas = <
   Id extends string,
   Groups extends HttpApiGroup.Constraint,
@@ -79,8 +76,6 @@ const bodyMatches = (schema: Schema.Top, text: string) => {
   return isEncodedBody(JSON.parse(text));
 };
 
-// Fails unless the contract documents the matched route and the status, and
-// the body matches one of the schemas it declares for that status.
 const assertContractResponse = async <
   Id extends string,
   Groups extends HttpApiGroup.Constraint,

@@ -15,7 +15,6 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # Formatting, lint, type checking, and unit tests.
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -36,8 +35,6 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
 
-  # shellcheck on the shell scripts, actionlint and zizmor on the workflows:
-  # `pnpm check:static`, with the same images pinned by digest.
   static:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -52,9 +49,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: bash scripts/check-static.sh
 
-  # The production image (whose build runs `pnpm check` again) against a real
-  # PostgreSQL: migrations, API, health checks, worker modes and the CLI. Then
-  # a vulnerability scan of that image.
   smoke:
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -79,8 +73,7 @@ jobs:
         env:
           APP_IMAGE: node-effect-template:ci
         run: bash scripts/smoke-docker.sh
-      # Fails on High and Critical vulnerabilities that have a fix, printing a
-      # table of every fixable one. .grype.yaml says how to accept a finding.
+      # .grype.yaml says how to accept a finding.
       - name: Scan the image
         uses: anchore/scan-action@27805bf3b4e84b4a5c980df22ed233c00390a439 # v7.4.2
         with:
@@ -92,8 +85,7 @@ jobs:
           fail-build: true
           output-format: table
 
-  # Database adapter tests against PostgreSQL itself. Each test creates and
-  # drops its own schema in this throwaway database.
+  # Each test creates and drops its own schema in this throwaway database.
   postgres:
     runs-on: ubuntu-latest
     timeout-minutes: 20

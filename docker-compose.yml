@@ -1,6 +1,3 @@
-# Local stack. `docker compose up` starts PostgreSQL only; the `app` profile
-# adds migrate, api, web and worker, and the `tools` profile adds worker-once
-# and cli.
 x-app: &app
   image: ${APP_IMAGE:-node-effect-template:local}
   build:
@@ -92,9 +89,7 @@ services:
       retries: 12
       start_period: 10s
 
-  # The built web app at http://127.0.0.1:8080, calling the API at
-  # PUBLIC_API_URL from the browser. It replaces x-app's environment, so it gets
-  # no database URL.
+  # It replaces x-app's environment, so it gets no database URL.
   web:
     <<: *app
     command: ["node", "apps/web-server/src/main.ts"]

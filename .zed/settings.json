@@ -9,9 +9,7 @@
         "arguments": ["--lsp", "--stdio"]
       }
     },
-    // Tailwind in the web app: classes in `tw`, `twMerge` and `withClasses`
-    // calls, with the theme apps/web/src/styles.css defines. As in
-    // .vscode/settings.json.
+    // As in .vscode/settings.json.
     "tailwindcss-language-server": {
       "settings": {
         "classFunctions": ["tw", "twMerge", "withClasses"],

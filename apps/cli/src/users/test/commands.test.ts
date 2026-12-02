@@ -72,7 +72,6 @@ const fakeRepository = (overrides: Partial<UserRepository["Service"]> = {}) => {
   return { inserted, layer, listLimits, lookedUp };
 };
 
-// Runs `users <args>` with `repository`.
 const runUsers = (
   repository: ReturnType<typeof fakeRepository>,
   ...args: ReadonlyArray<string>

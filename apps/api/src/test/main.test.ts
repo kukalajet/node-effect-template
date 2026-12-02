@@ -38,7 +38,6 @@ const freePort = async () => {
   return String(address.port);
 };
 
-// Starts main.ts and collects what it writes.
 const startApi = async () => {
   const env = { ...apiEnv, API_PORT: await freePort() };
   const child = spawn(process.execPath, [mainPath], { env });

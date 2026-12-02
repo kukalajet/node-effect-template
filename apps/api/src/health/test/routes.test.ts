@@ -7,8 +7,6 @@ import { DatabaseHealth, DatabaseHealthError } from "@node-effect/application";
 import { serveGroup } from "../../test/group-server.fixtures.ts";
 import { HealthHandlers } from "../routes.ts";
 
-// Serves the health routes with a database health check, checking every
-// response against the health contract.
 const serve = serveGroup(Api.groups.health, HealthHandlers);
 
 const get = (path: string) => new Request(`http://localhost${path}`);
@@ -19,7 +17,6 @@ const databaseUnavailable = new DatabaseHealthError({
   diagnostics: { reason: "ConnectionError", code: "ECONNREFUSED" },
 });
 
-// A database health check that succeeds or fails and counts its calls.
 const databaseHealth = (available: boolean) => {
   const health = { checks: 0 };
 
