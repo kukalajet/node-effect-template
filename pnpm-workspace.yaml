@@ -3,8 +3,6 @@ packages:
   - packages/*
 
 catalog:
-  # effect, which includes Effect UI, and the @effect/* packages are released
-  # together under one version, stated once here.
   effect: &effect 4.2.0
   '@effect/platform-browser': *effect
   '@effect/platform-node': *effect
@@ -39,9 +37,8 @@ peerDependencyRules:
   allowedVersions:
     vite: '*'
 
-# Exact versions installed before they were a day old, which pnpm otherwise
-# refuses, in frozen installs too. An entry has no effect once its version is a
-# day old; drop it with the next update of that package.
+# Versions installed before they were a day old, which pnpm refuses otherwise,
+# even in frozen installs. Drop an entry with the next update of its package.
 minimumReleaseAgeExclude:
   - '@effect/platform-browser@4.2.0'
   - '@effect/platform-node-shared@4.2.0'
