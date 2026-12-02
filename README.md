@@ -24,10 +24,10 @@ that lint cannot check.
 - **No separate Node install.** `devEngines.runtime` pins Node's exact version,
   and `pnpm install` downloads it into `node_modules`. Every `pnpm run` and
   `pnpm exec` uses that copy, whatever `node` your shell has.
-- **Docker** with Compose, for PostgreSQL, the container stack, the static
-  checks and the image scan.
-- **Bash**, for the Docker smoke test, the static checks and the image scan,
-  with curl for the smoke test and Git for the static checks.
+- **Docker** with Compose, for PostgreSQL, the container stack and the static
+  checks.
+- **Bash**, for the Docker smoke test and the static checks, with curl for the
+  smoke test and Git for the static checks.
 
 ## Getting started
 
@@ -427,7 +427,6 @@ Effect UI is in public preview and not on npm; see
 | `pnpm check`                          | Format, lint, type and migration drift checks, unit tests, web build: what CI and the image build run |
 | `pnpm check:static`                   | shellcheck, actionlint and zizmor from pinned Docker images: what CI's `static` job runs              |
 | `pnpm smoke:docker`                   | Smoke-tests a built image against a real PostgreSQL                                                   |
-| `pnpm scan:image [image]`             | Scans a built image with Grype as CI does; the default image is `node-effect-template:local`          |
 
 ## Toolchain
 
@@ -733,24 +732,15 @@ image build also runs.
 After the smoke test, the `smoke` job scans the image with Grype through
 `anchore/scan-action`, which installs the Grype version that `grype-version`
 pins. The scan fails on High and Critical vulnerabilities that have a fix, and
-its log lists every fixable one. [`scan.yml`](./.github/workflows/scan.yml) runs
-the same scan every Monday, and on manual dispatch, on an image it builds from
-`main`, so a vulnerability published after the last merge does not wait for the
-next pull request. In a public repository GitHub disables a scheduled workflow
-after 60 days without activity; enable it again on the Actions tab.
+its log lists every fixable one. Grype downloads the current vulnerability
+database on each run, and only pull requests and releases run it, so a
+vulnerability published since the last merge shows up in the next one.
 
 A newly published vulnerability can fail an unrelated pull request. Fix it
 first: update the dependency, or re-pin the `Dockerfile`'s base image to its
 tag's current digest. Accept a finding only when it cannot affect the image,
 with an `ignore` rule in [`.grype.yaml`](./.grype.yaml) that names the
 vulnerability, the package version and a dated reason; the file has an example.
-
-To reproduce the scan on a local build, run `pnpm scan:image` after
-`docker build -t node-effect-template:local .`, or pass another image's name.
-[`scripts/scan-image.sh`](./scripts/scan-image.sh) runs the Grype version that
-`grype-version` pins, from an image pinned by digest, with the same settings.
-Grype reads a saved copy of the image, not the Docker socket, and downloads the
-current vulnerability database on each run.
 
 ## Deployment
 
@@ -821,8 +811,8 @@ no exact versions; read them where they are pinned:
 | `apps/web/package.json`                                  | `@effect/ui` by the commit of the snapshot build in `apps/web/vendor` (see [Prerelease notes](#prerelease-notes))           |
 | `Dockerfile`                                             | The Node base image by digest, the pnpm it installs, and the Dockerfile syntax image                                        |
 | `docker-compose.yml`, `deploy/vps/compose.yml`, `ci.yml` | PostgreSQL by digest, and in `deploy/vps/compose.yml` `cloudflared`                                                         |
-| `scripts/check-static.sh`, `scripts/scan-image.sh`       | The shellcheck, actionlint, zizmor and Grype images by digest                                                               |
-| `.github/workflows/*.yml`                                | Every action by commit SHA, and in `ci.yml` and `scan.yml` the Grype version (`grype-version`)                              |
+| `scripts/check-static.sh`                                | The shellcheck, actionlint and zizmor images by digest                                                                      |
+| `.github/workflows/*.yml`                                | Every action by commit SHA, and in `ci.yml` the Grype version (`grype-version`)                                             |
 
 Dependencies shared by workspace packages are declared once in the `catalog` and
 referenced as `catalog:`; workspace packages depend on each other with
@@ -844,49 +834,14 @@ checked such a version and trust it, list it in `trustPolicyExclude`.
 except `@effect/ui`, and for the lockfile once a week. Install the
 [Renovate GitHub App](https://github.com/apps/renovate) on the repository; this
 is a manual step for its owner, and it needs Issues turned on for the Dependency
-Dashboard. Because the configuration already exists, Renovate skips its
-onboarding pull request.
+Dashboard, the issue where Renovate lists every dependency it found and the
+updates it is waiting for. Because the configuration already exists, Renovate
+skips its onboarding pull request.
 
-- **Dependency Dashboard.** An issue that Renovate keeps current: every
-  dependency it found, the updates it is waiting for, and checkboxes that open
-  or rebase a pull request on demand.
-- **Three days.** Renovate proposes a release once it is three days old, so a
-  broken or hijacked release has time to be reported and pulled. Where it cannot
-  read a release date, it holds the update under "Pending Status Checks" on the
-  dashboard until you check the date and tick it: zizmor, because GHCR publishes
-  no dates, and `postgres` and `cloudflared`, whose Docker Hub tag lists are too
-  long to read without signing in
-  ([renovatebot/renovate#46925](https://github.com/renovatebot/renovate/issues/46925)).
-  Renovate offers that tick only when every update in a pull request is held,
-  and otherwise leaves the held one out, so each of these images has a group of
-  its own. A ticked update's pull request keeps a pending
-  `renovate/stability-days` status, which is not a required check.
-- **Images that follow a pin.** The `Dockerfile`'s `node` image and the Grype
-  image in `scripts/scan-image.sh` have no dates either, but repeat a dated
-  version: `devEngines.runtime`, which nodejs.org dates, and `grype-version`,
-  which its GitHub release dates. Their version updates wait for that pin's
-  three days, and the pull request opens only once it updates every place. Until
-  then the dashboard lists it under "Group Size Not Met"; a tick there opens it
-  early, failing the toolchain test until the rest arrives. A new digest of the
-  same `node` tag, a rebuilt base image, waits for a tick like `postgres`.
-- **What the three days do not cover:**
-  - **Actions.** An action's release date is its tag's or commit's, which
-    whoever pushes the tag sets, or its GitHub Release's when that is later.
-    Before merging an action update, check that the version has a GitHub Release
-    and when it was published; the pull request reminds you.
-  - **Moved action tags.** An update that keeps an action's version but moves it
-    to another commit means its tag was moved, as in a hijacked release, and
-    Renovate would date it by the original release. It waits under "Pending
-    Approval" on the dashboard instead, each in a pull request of its own;
-    approve it only once you have confirmed the maintainers moved the tag.
-  - **The weekly lockfile pull request.** pnpm re-resolves indirect dependencies
-    for it with its own minimum release age of one day (see above).
-  - **`@effect/ui`.** Renovate skips the vendored tarball, and pnpm's minimum
-    release age and `trustPolicy` need registry metadata, which a tarball does
-    not have. Update it by hand, to a `main` commit at least three days old (see
-    [Updating Effect UI](#updating-effect-ui)).
-  - **Security fixes.** With Dependabot alerts on, Renovate opens a pull request
-    for a vulnerable dependency's fix at once, without the wait.
+- **Three days for npm.** Renovate proposes an npm release once it is three days
+  old, so a broken or hijacked release has time to be reported and pulled. It
+  proposes Node, images, actions and Grype as soon as they are published. With
+  Dependabot alerts on, it proposes a vulnerable dependency's fix at once.
 - **One pull request per group,** and nothing merges by itself; every pull
   request runs CI.
 
@@ -900,33 +855,30 @@ onboarding pull request.
 | Node               | `devEngines.runtime` and the `Dockerfile`'s base image; the workflows read Node from `package.json`                |
 | pnpm               | `packageManager`, `devEngines.packageManager` and the `Dockerfile`'s `npm install --global pnpm@…`                 |
 | PostgreSQL         | Minor versions and digests in `ci.yml` and both Compose files                                                      |
-| cloudflared        | `deploy/vps/compose.yml`                                                                                           |
-| GitHub Actions     | Every action in the workflows, except moved tags                                                                   |
-| Static check tools | The shellcheck and actionlint images in `scripts/check-static.sh`                                                  |
-| zizmor             | The zizmor image in `scripts/check-static.sh`                                                                      |
-| Grype              | `grype-version` in `ci.yml` and `scan.yml`, and the image in `scripts/scan-image.sh`                               |
+| GitHub Actions     | Every action in the workflows                                                                                      |
+| Static check tools | The shellcheck, actionlint and zizmor images in `scripts/check-static.sh`                                          |
 
-Anything else, such as `@types/node`, `pg` or the Dockerfile syntax image, gets
-a pull request of its own. PostgreSQL major versions are left out: a new major
-needs a dump and restore of the production database, so plan it by hand (see the
-[VPS guide](./deploy/vps/README.md)).
+Anything else, such as `cloudflared`, `@types/node`, `pg`, the Grype version or
+the Dockerfile syntax image, gets a pull request of its own. PostgreSQL major
+versions are left out: a new major needs a dump and restore of the production
+database, so plan it by hand (see the [VPS guide](./deploy/vps/README.md)).
 
 [`scripts/toolchain.test.ts`](./scripts/toolchain.test.ts), part of
 `pnpm check`, fails a pull request that updates only some places of a pin that
 appears in several: Node in `devEngines.runtime` and the `Dockerfile`; pnpm in
 `packageManager`, `devEngines.packageManager` and the `Dockerfile`; each Docker
-image in every file that names it; the scan in `ci.yml` and `scan.yml`, and its
-Grype version in `scripts/scan-image.sh`; and the oxlint, oxfmt,
-`@oxlint/plugins`, `oxlint-tsgolint`, Vitest and Vite versions `vite-plus` pins.
-oxc and Vitest often release before Vite+ pins the release, so the Vite+ group
-can fail that test until Renovate adds the `vite-plus` release that pins them;
-wait for it. It also runs the type check's `tsc` and fails unless it is the one
-`@effect/tsgo` builds from the pinned `typescript`, at the pinned
-`@effect/tsgo`. Each `@effect/tsgo` release ships builds for specific TypeScript
-releases, so a TypeScript update fails `pnpm check` at the type check, before
-the tests run, until the TypeScript group also carries an `@effect/tsgo`
-release, three days old, that ships it. The type check then prints "No packaged
-Effect TypeScript executable matches installed TypeScript …" and what to do.
+image in every file that names it; and the oxlint, oxfmt, `@oxlint/plugins`,
+`oxlint-tsgolint`, Vitest and Vite versions `vite-plus` pins. A group can fail
+it until its last piece is published: a Node release can reach Renovate before
+Docker publishes its `node` image, and oxc and Vitest often release before Vite+
+pins the release. Renovate adds the rest on a later run; wait for it. The test
+also runs the type check's `tsc` and fails unless it is the one `@effect/tsgo`
+builds from the pinned `typescript`, at the pinned `@effect/tsgo`. Each
+`@effect/tsgo` release ships builds for specific TypeScript releases, so a
+TypeScript update fails `pnpm check` at the type check, before the tests run,
+until the TypeScript group also carries an `@effect/tsgo` release, three days
+old, that ships it. The type check then prints "No packaged Effect TypeScript
+executable matches installed TypeScript …" and what to do.
 
 Renovate does not manage the image built from this repository
 (`node-effect-template:local` and the commit-tagged release images), the

@@ -30,8 +30,7 @@
     "test:postgres": "vp test run --project postgres",
     "smoke:docker": "bash scripts/smoke-docker.sh",
     "check": "vp check && node scripts/typecheck.ts && node scripts/typecheck.ts --project apps/web && node scripts/check-migrations.ts && vp test run --project unit && vp build apps/web",
-    "check:static": "bash scripts/check-static.sh",
-    "scan:image": "bash scripts/scan-image.sh"
+    "check:static": "bash scripts/check-static.sh"
   },
   "devDependencies": {
     "@effect/tsgo": "0.56.1",

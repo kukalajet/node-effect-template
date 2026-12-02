@@ -211,7 +211,6 @@ const imageFiles = [
   ...postgresFiles,
   "Dockerfile",
   "scripts/check-static.sh",
-  "scripts/scan-image.sh",
   "README.md",
   "deploy/vps/README.md",
 ];
@@ -260,57 +259,6 @@ describe("the Docker images", () => {
 
     for (const [repository, places] of references) {
       assertSamePin(repository, places);
-    }
-  });
-});
-
-// The scan step from its `uses:` line to its last setting, without the image,
-// which each workflow builds under its own tag.
-const scanStepPattern =
-  /^(?<indent> +)uses: anchore\/scan-action@.*\n(?:\k<indent>.*\n)*/m;
-
-const scanImagePattern = /^ +image: .*\n/m;
-
-const scanWorkflows = [
-  ".github/workflows/ci.yml",
-  ".github/workflows/scan.yml",
-];
-
-const grypeVersionPattern = /^ +grype-version: (?<value>\S+)$/m;
-const grypeImagePattern = /^grype_image=anchore\/grype:(?<value>[^@\s]+)@/m;
-
-describe("the image scan", () => {
-  it("runs the same Grype in CI and in scan-image.sh", () => {
-    assertSamePin("Grype", {
-      ...Object.fromEntries(
-        filesToCompare(scanWorkflows).map((path) => [
-          `${path} grype-version`,
-          capture(path, grypeVersionPattern),
-        ]),
-      ),
-      "scripts/scan-image.sh image": capture(
-        "scripts/scan-image.sh",
-        grypeImagePattern,
-      ),
-    });
-  });
-
-  it("runs the same action, Grype and settings in ci.yml and scan.yml", () => {
-    const [first, ...others] = filesToCompare(scanWorkflows).map((path) => ({
-      path,
-      step: scanStepPattern
-        .exec(readText(path))?.[0]
-        .replace(scanImagePattern, ""),
-    }));
-
-    for (const other of others) {
-      assert.isDefined(other.step, `${other.path} has no anchore/scan-action`);
-
-      assert.strictEqual(
-        other.step,
-        first?.step,
-        `${other.path} scans differently from ${first?.path ?? ""}`,
-      );
     }
   });
 });
