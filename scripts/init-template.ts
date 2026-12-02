@@ -8,13 +8,12 @@ const sourceProjectName = ["node", "effect"].join("-");
 
 // Valid as an npm scope, a Docker image name, and (with `_` for `-`) a
 // PostgreSQL identifier that needs no quoting: it starts with a letter and has
-// at most 63 bytes. The runtime role's default name adds `_app` to it
-// (APP_DATABASE_USER in .env.example), and `migrate` accepts only such a name.
+// at most 63 bytes.
 const projectNamePattern = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
-const maxProjectNameLength = 63 - "_app".length;
+const maxProjectNameLength = 63;
 
 // PostgreSQL reserves role names that start with `pg_`, which `pg` or a name
-// starting with `pg-` would give the database owner or the runtime role.
+// starting with `pg-` would give the database owner.
 const reservedProjectNamePattern = /^pg(?:-|$)/;
 
 const ignoredDirectoryNames = new Set([

@@ -93,8 +93,7 @@ jobs:
           output-format: table
 
   # Database adapter tests against PostgreSQL itself. Each test creates and
-  # drops its own schema in this throwaway database, and the runtime role tests
-  # create and drop cluster-wide roles, which needs the image's superuser.
+  # drops its own schema in this throwaway database.
   postgres:
     runs-on: ubuntu-latest
     timeout-minutes: 20
