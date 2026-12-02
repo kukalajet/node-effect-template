@@ -4,9 +4,8 @@ import { createRequire } from "node:module";
 
 import { assert, describe, it } from "@effect/vitest";
 
-// Versions pinned in more than one place, which must agree. Renovate updates
-// each set in one grouped pull request (renovate.json5); this test fails the
-// pull request, or the hand edit, that changes only some of the places.
+// Versions pinned in more than one place, which must agree. This test fails a
+// change that updates only some of the places.
 
 type Manifest = {
   readonly version?: string;

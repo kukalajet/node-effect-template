@@ -852,16 +852,15 @@ or redirects the output gets no terminal and needs no `-T`.
 - **Host updates:** `unattended-upgrades` installs security patches. Once a
   month, take a provider snapshot, run `apt-get full-upgrade`, and reboot if
   required.
-- **Image updates:** Renovate proposes PostgreSQL minor versions and
-  `cloudflared` as tag and digest changes in `compose.yml` (see
-  [Dependency updates](../../README.md#dependency-updates)), and the backup
+- **Image updates:** update PostgreSQL's minor version and `cloudflared` by
+  changing their tag and digest in `compose.yml` (see
+  [Updating dependencies](../../README.md#updating-dependencies)); the backup
   check and the restore drill read PostgreSQL's image from it. The release of
   that commit applies them; a PostgreSQL change restarts the database briefly
-  before `migrate` runs. A PostgreSQL major upgrade needs a dump and restore, so
-  Renovate leaves it out; plan it separately. If PostgreSQL moves to a
-  non-Alpine image, change the `uid` and `gid` of its `/var/run/postgresql`
-  tmpfs in both Compose files: 70 is Alpine's `postgres` user, and Debian's
-  is 999.
+  before `migrate` runs. A PostgreSQL major upgrade needs a dump and restore;
+  plan it separately. If PostgreSQL moves to a non-Alpine image, change the
+  `uid` and `gid` of its `/var/run/postgresql` tmpfs in both Compose files: 70
+  is Alpine's `postgres` user, and Debian's is 999.
 
 ## Pre-launch checklist
 

@@ -800,9 +800,9 @@ test fails until you do.
 
 ## Exact dependency policy
 
-Every version is exact; there are no ranges. Renovate keeps them current, except
-`@effect/ui` (see [Prerelease notes](#prerelease-notes)), so this README names
-no exact versions; read them where they are pinned:
+Every version is exact; there are no ranges. They change only when you update
+them (see [Updating dependencies](#updating-dependencies)), and this README
+names no exact versions; read them where they are pinned:
 
 | File                                                     | Pins                                                                                                                        |
 | -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
@@ -827,65 +827,41 @@ same package, such as without the provenance or trusted publishing its earlier
 releases had, which is how a release from a stolen npm token looks. If you have
 checked such a version and trust it, list it in `trustPolicyExclude`.
 
-### Dependency updates
+### Updating dependencies
 
-[Renovate](https://docs.renovatebot.com/), configured in
-[`renovate.json5`](./renovate.json5), opens a pull request for every pin above
-except `@effect/ui`, and for the lockfile once a week. Install the
-[Renovate GitHub App](https://github.com/apps/renovate) on the repository; this
-is a manual step for its owner, and it needs Issues turned on for the Dependency
-Dashboard, the issue where Renovate lists every dependency it found and the
-updates it is waiting for. Because the configuration already exists, Renovate
-skips its onboarding pull request.
+No bot updates the pins; update them by hand, and let `pnpm check` and CI catch
+a mistake.
 
-- **Three days for npm.** Renovate proposes an npm release once it is three days
-  old, so a broken or hijacked release has time to be reported and pulled. It
-  proposes Node, images, actions and Grype as soon as they are published. With
-  Dependabot alerts on, it proposes a vulnerable dependency's fix at once.
-- **One pull request per group,** and nothing merges by itself; every pull
-  request runs CI.
-
-| Group              | What it updates                                                                                                    |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------ |
-| Effect             | `effect` and `@effect/*` in the catalog                                                                            |
-| Drizzle            | `drizzle-orm` and `drizzle-kit`, without Drizzle's branch builds                                                   |
-| Vite+ toolchain    | `vite-plus`, `oxlint`, `oxfmt`, `@oxlint/plugins` and `vitest`, and the Vite and Vitest overrides, majors included |
-| TypeScript         | `typescript` and `@effect/tsgo`, without TypeScript's nightly builds, majors included                              |
-| Tailwind           | `tailwindcss`, `@tailwindcss/vite` and `tailwind-merge` in the web app, majors included                            |
-| Node               | `devEngines.runtime` and the `Dockerfile`'s base image; the workflows read Node from `package.json`                |
-| pnpm               | `packageManager`, `devEngines.packageManager` and the `Dockerfile`'s `npm install --global pnpm@…`                 |
-| PostgreSQL         | Minor versions and digests in `ci.yml` and both Compose files                                                      |
-| GitHub Actions     | Every action in the workflows                                                                                      |
-| Static check tools | The shellcheck, actionlint and zizmor images in `scripts/check-static.sh`                                          |
-
-Anything else, such as `cloudflared`, `@types/node`, `pg`, the Grype version or
-the Dockerfile syntax image, gets a pull request of its own. PostgreSQL major
-versions are left out: a new major needs a dump and restore of the production
-database, so plan it by hand (see the [VPS guide](./deploy/vps/README.md)).
+- **npm packages.** `pnpm outdated -r` lists what is behind, the `catalog`
+  included. Change the version where it is pinned, then run `pnpm install`; the
+  minimum release age and `trustPolicy` above apply. Update each of these sets
+  together: `effect` and `@effect/*`; `drizzle-orm` and `drizzle-kit`;
+  `typescript` and `@effect/tsgo`; `tailwindcss`, `@tailwindcss/vite` and
+  `tailwind-merge`; and `vite-plus` with the oxlint, oxfmt, `@oxlint/plugins`,
+  `oxlint-tsgolint`, Vitest and Vite versions it pins.
+- **Node and pnpm.** Update `devEngines.runtime` with the `Dockerfile`'s
+  `NODE_IMAGE`, and `packageManager` and `devEngines.packageManager` with the
+  `Dockerfile`'s `npm install --global pnpm@…`.
+- **Images and actions.** Re-pin an image to its new tag and that tag's digest,
+  which `docker buildx imagetools inspect <image>:<tag>` prints, in every file
+  that names it. Re-pin an action to the commit of its new release, with the
+  version in the comment after it. A PostgreSQL major version needs a dump and
+  restore of the production database; plan it by hand (see the
+  [VPS guide](./deploy/vps/README.md)).
+- **Vulnerabilities.** The [image scan](#image-scan) fails on fixable High and
+  Critical vulnerabilities in the image. Re-pin the base image to its tag's
+  current digest or a newer Node release. When that does not ship the fix yet,
+  the `Dockerfile`'s runtime stage upgrades the Debian packages it names; drop
+  one from that list once the base image ships its fix.
 
 [`scripts/toolchain.test.ts`](./scripts/toolchain.test.ts), part of
-`pnpm check`, fails a pull request that updates only some places of a pin that
-appears in several: Node in `devEngines.runtime` and the `Dockerfile`; pnpm in
-`packageManager`, `devEngines.packageManager` and the `Dockerfile`; each Docker
-image in every file that names it; and the oxlint, oxfmt, `@oxlint/plugins`,
-`oxlint-tsgolint`, Vitest and Vite versions `vite-plus` pins. A group can fail
-it until its last piece is published: a Node release can reach Renovate before
-Docker publishes its `node` image, and oxc and Vitest often release before Vite+
-pins the release. Renovate adds the rest on a later run; wait for it. The test
-also runs the type check's `tsc` and fails unless it is the one `@effect/tsgo`
-builds from the pinned `typescript`, at the pinned `@effect/tsgo`. Each
-`@effect/tsgo` release ships builds for specific TypeScript releases, so a
-TypeScript update fails `pnpm check` at the type check, before the tests run,
-until the TypeScript group also carries an `@effect/tsgo` release, three days
-old, that ships it. The type check then prints "No packaged Effect TypeScript
+`pnpm check`, fails when a pin that appears in several places differs between
+them: Node, pnpm, each Docker image, and the versions `vite-plus` pins. It also
+fails unless the type check's `tsc` is the one `@effect/tsgo` builds from the
+pinned `typescript`. Each `@effect/tsgo` release ships builds for specific
+TypeScript releases, so update TypeScript only with an `@effect/tsgo` release
+that ships it. Otherwise the type check prints "No packaged Effect TypeScript
 executable matches installed TypeScript …" and what to do.
-
-Renovate does not manage the image built from this repository
-(`node-effect-template:local` and the commit-tagged release images), the
-`ubuntu-latest` runners, the Grype vulnerability database (each scan downloads
-the current one), the Debian packages inside the base images, which arrive with
-a new base image digest, or `@effect/ui`, a tarball in the repository (see
-[Prerelease notes](#prerelease-notes)).
 
 ## Prerelease notes
 
@@ -922,8 +898,8 @@ a new base image digest, or `@effect/ui`, a tarball in the repository (see
 
 ### Updating Effect UI
 
-Renovate leaves `@effect/ui` alone, so update it by hand when the web app needs
-a newer Effect UI. Each update adds about 1.4 MB to the repository's history.
+Update `@effect/ui` when the web app needs a newer Effect UI. Each update adds
+about 1.4 MB to the repository's history.
 
 1. Pick a commit on Effect UI's `main` that is at least three days old and has a
    build. The [builds page](https://pkg.pr.new/~/Effect-TS/ui) lists pull
@@ -989,4 +965,4 @@ can confirm the file is that commit's build:
 - As of 1.7.12, `actionlint` reports the `queue` key under `concurrency` in
   `release.yml` as unknown. GitHub accepts it, so `scripts/check-static.sh`
   ignores that error; remove the ignore once actionlint knows the key, for
-  example when reviewing Renovate's update of it.
+  example when you update actionlint.
