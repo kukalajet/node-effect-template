@@ -6,8 +6,6 @@ import { HttpClient, HttpClientResponse } from "effect/http";
 // `vp preview`, public/config.json names the /api path they forward.
 const RuntimeConfig = Schema.Struct({ apiUrl: Schema.String });
 
-// The API's URL, from the config the page's own origin serves. A relative
-// apiUrl, such as /api, is taken against that origin.
 const loadApiUrl = (origin: string) =>
   Effect.gen(function* () {
     const client = (yield* HttpClient.HttpClient).pipe(

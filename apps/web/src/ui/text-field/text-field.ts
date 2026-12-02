@@ -11,8 +11,6 @@ const shownError = (field: Validation.Field<string>): string | undefined => {
   return field.errors[0];
 };
 
-// A labelled input for one field of a `Validation` form, with the field's
-// error under it.
 const TextField = <Msg>(
   h: Html.H<Msg>,
   options: {

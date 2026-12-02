@@ -7,8 +7,8 @@ import { DisplayName, Email } from "@node-effect/domain";
 // A value of spaces alone is empty: the API would trim it to nothing.
 const isBlank = (value: string) => value.trim() === "";
 
-// The form that adds a user. Each field is checked with the schema the API
-// decodes it with, so the form refuses what the API would refuse.
+// Each field is checked with the schema the API decodes it with, so the form
+// refuses what the API would refuse.
 const NewUserForm = Validation.make({
   displayName: {
     required: "Enter a name.",
@@ -36,9 +36,6 @@ const NewUserForm = Validation.make({
 const NameInput = Html.ref("UsersPage.name", "input");
 const EmailInput = Html.ref("UsersPage.email", "input");
 
-// The form that adds a user, as `form` holds it. While `saving`, its fields and
-// button are disabled. `added` names the user the last create saved, and
-// `failure` says why the last create failed.
 const NewUserFormView = <M>(
   h: Html.H<M>,
   options: {

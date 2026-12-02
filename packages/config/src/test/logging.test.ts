@@ -11,19 +11,16 @@ import { TestConsole } from "effect/testing";
 
 import { LoggingLive, StderrLoggingLive } from "@node-effect/config";
 
-// LoggingLive reading `env` instead of the process environment.
 const loggingLiveWith = (env: Record<string, string>) =>
   LoggingLive.pipe(
     Layer.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env }))),
   );
 
-// StderrLoggingLive reading `env`.
 const stderrLoggingLiveWith = (env: Record<string, string>) =>
   StderrLoggingLive.pipe(
     Layer.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env }))),
   );
 
-// ...writing to a TestConsole.
 const loggingWith = (env: Record<string, string>) =>
   Layer.mergeAll(loggingLiveWith(env), TestConsole.layer);
 

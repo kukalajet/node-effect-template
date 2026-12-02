@@ -1,6 +1,5 @@
 import { Config, Schema } from "effect";
 
-// The URL `value` names, when it parses as an http or https URL.
 const parseHttpUrl = (value: string) => {
   if (!URL.canParse(value)) return undefined;
 

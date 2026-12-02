@@ -41,10 +41,8 @@ const persistenceFailureReport = (error: PersistenceFailure) => ({
   diagnostics: error.diagnostics,
 });
 
-// Replaces each failure or defect that `isSensitive` accepts with its
-// `report`, and keeps every other reason as it is. `Cause.map` is not enough:
-// when a finalizer dies after the program failed, Effect reports the original
-// failure as a defect too.
+// `Cause.map` is not enough: when a finalizer dies after the program failed,
+// Effect reports the original failure as a defect too.
 const redactCause = <A>(
   cause: Cause.Cause<unknown>,
   isSensitive: (value: unknown) => value is A,
@@ -64,8 +62,6 @@ const redactCause = <A>(
     }),
   );
 
-// The cause with every persistence failure in it, also one that arrives as a
-// defect, reduced to its report. Anything else keeps its details.
 const redactPersistenceFailures = (cause: Cause.Cause<unknown>) =>
   redactCause(cause, isPersistenceFailure, persistenceFailureReport);
 
@@ -76,10 +72,7 @@ type Redaction<A> = {
   readonly report: (value: A) => unknown;
 };
 
-// An entry point's failure reporter: logs `message` and the cause once, with
-// persistence failures, and whatever `redaction` accepts, reduced to their
-// reports. Interruption is a normal shutdown, not a failure, so it logs
-// nothing.
+// Interruption is a normal shutdown, not a failure, so it logs nothing.
 const reportFailure =
   <A = never>(message: string, redaction?: Redaction<A>) =>
   (cause: Cause.Cause<unknown>) => {

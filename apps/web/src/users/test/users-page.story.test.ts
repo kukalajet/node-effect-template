@@ -56,8 +56,6 @@ describe("UsersPage", () => {
         .loaded("users", [SavedUser.make({ user: savedAda })])
         .expectExact(HtmlCommand.Focus);
 
-      // The empty form takes focus, ready for the next user, and says which
-      // user it added.
       assert.deepStrictEqual(story.pending[0]?.command.args, {
         ref: NameInput,
       });

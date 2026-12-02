@@ -72,10 +72,10 @@ const PgClientLive = PgClient.layerFrom(
   }),
 );
 
-// The client `migrate.ts` runs on. The migrator runs one statement at a time,
-// so one connection is enough. Building an index on a large table can take
-// minutes, so statements have no time limit; setting it to 0 also overrides a
-// default set on the role or the database.
+// The migrator runs one statement at a time, so one connection is enough.
+// Building an index on a large table can take minutes, so statements have no
+// time limit; setting it to 0 also overrides a default set on the role or the
+// database.
 const MigrationPgClientLive = PgClient.layerFrom(
   Effect.gen(function* () {
     const config = yield* AppConfig;

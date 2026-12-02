@@ -26,7 +26,6 @@ const repositoryFailure = new ProbeFailure({
 
 type Reporter = (cause: Cause.Cause<unknown>) => Effect.Effect<void>;
 
-// Runs `program` with `reporter`, logging as JSON lines, and returns them.
 const reportedLines = <E>(
   program: Effect.Effect<void, E>,
   reporter: Reporter = reportFailure("Entry point failed"),

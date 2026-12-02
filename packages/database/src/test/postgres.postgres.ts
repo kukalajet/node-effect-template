@@ -34,8 +34,6 @@ const acquireTestTimeoutMs = 20_000;
 const idleLimitMs = 200;
 const idleWaitMs = 1_000;
 
-// The test database, with `databaseStatementTimeoutMs` as the statement
-// timeout.
 const appConfigWith = (databaseStatementTimeoutMs: number) =>
   Layer.unwrap(
     Effect.gen(function* () {
@@ -161,7 +159,6 @@ describe("PgClientLive", () => {
         const held = yield* Deferred.make<void>();
         let holding = 0;
 
-        // Every pooled connection, reserved by an open transaction.
         const holders = yield* Effect.forEach(
           Array.from({ length: maxConnections }),
           () =>

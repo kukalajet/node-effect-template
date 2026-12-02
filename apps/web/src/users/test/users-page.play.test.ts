@@ -240,7 +240,6 @@ describe("UsersPage", () => {
         yield* play.expect(emailField).toHaveValue("");
         yield* play.expect(formStatus).toHaveText("Added Ada Lovelace.");
 
-        // Focus is back in the form, where the next user's name goes.
         assert.deepStrictEqual(yield* FocusedFields, ["displayName"]);
       }).pipe(Effect.provide(testLayer(fakeApi([grace])))),
   );
@@ -304,8 +303,6 @@ describe("UsersPage", () => {
             "Could not add the user. A user with this email already exists.",
           );
 
-        // The form keeps what was typed, and focus goes to the email to
-        // correct.
         yield* play.expect(emailField).toHaveValue("ada@example.com");
         yield* play.expect(addUser).toExist();
 
@@ -314,8 +311,6 @@ describe("UsersPage", () => {
         yield* TestClock.adjust(listLatency);
         yield* play.expect(userRows).toHaveCount(1);
 
-        // Sent again with another email, the user is created and the notice
-        // goes.
         yield* play.type(emailField, "ada.again@example.com");
         yield* play.click(addUser);
         yield* play.expect(alert).toBeAbsent();
@@ -451,7 +446,6 @@ describe("UsersPage", () => {
       // Each error is an alert, which a screen reader reads out at once.
       yield* play.expect(alert).toHaveCount(2);
 
-      // The form stays usable, and nothing is on its way to the API.
       yield* play.expect(addUser).toBeDisabled(false);
       yield* play.expect(userRows).toHaveCount(1);
 

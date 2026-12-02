@@ -9,7 +9,6 @@ import {
 type WebRoutesOptions = {
   // The built web app: apps/web/dist.
   readonly root: string;
-  // The API URL the page calls, from PUBLIC_API_URL.
   readonly publicApiUrl: string;
 };
 
@@ -86,13 +85,11 @@ const runtimeConfig = (publicApiUrl: string) =>
     ),
   );
 
-// The built files. A path with no file extension that accepts HTML gets
-// index.html, so a link to any page of the app loads it.
+// A path with no file extension that accepts HTML gets index.html, so a link
+// to any page of the app loads it.
 const staticFiles = (root: string) =>
   HttpStaticServer.layer({ root, spa: true });
 
-// The web app's routes: its runtime config, its files and the headers on every
-// response.
 const WebRoutes = ({ root, publicApiUrl }: WebRoutesOptions) =>
   Layer.mergeAll(
     runtimeConfig(publicApiUrl),

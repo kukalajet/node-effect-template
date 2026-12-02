@@ -75,7 +75,6 @@ const connectionFailingWith = (
   };
 };
 
-// A connection that accepts every query and never answers it.
 const stalledConnection: SqlConnection.Connection = {
   execute: () => Effect.never,
   executeRaw: () => Effect.never,

@@ -76,8 +76,6 @@ const UserRows = <M>(
 
 const LoadFailure = <M>(h: Html.H<M>, text: string) => Notice(h).children(text);
 
-// The users the list query holds: loading, failed, or loaded, saved and
-// pending alike.
 const UserList = <M>(
   h: Html.H<M>,
   users: AsyncResult.AsyncResult<ReadonlyArray<UserRow>, string>,
