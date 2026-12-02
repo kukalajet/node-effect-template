@@ -24,9 +24,8 @@ cleanup() {
 }
 trap cleanup EXIT
 
-# Waits for the persistent worker to log a successful pass. A running container
-# alone proves nothing: a crash-looping worker is briefly running before each
-# failure.
+# A running container alone proves nothing: a crash-looping worker is briefly
+# running before each failure.
 wait_for_worker_pass() {
   for _ in {1..60}; do
     if "${compose[@]}" logs --no-color worker | grep -F "Worker user sample loaded" > /dev/null; then

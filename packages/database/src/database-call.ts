@@ -29,8 +29,6 @@ type OneOptions<Map extends UniqueViolations, Missing> = CallOptions<Map> & {
   readonly onMissing?: () => Missing;
 };
 
-// The domain error `onUniqueViolation` names for `cause`, when the cause is a
-// unique violation on one of its constraints.
 const mappedUniqueViolation = <Map extends UniqueViolations>(
   cause: unknown,
   onUniqueViolation: Map | undefined,
@@ -51,9 +49,6 @@ const mappedUniqueViolation = <Map extends UniqueViolations>(
 const isEmptyResult = (result: unknown) =>
   Array.isArray(result) && result.length === 0;
 
-// How an adapter calls the database: every call is bounded by `timeout`, and
-// fails as `FailureClass` for its operation with diagnostics read from the
-// cause, unless `onUniqueViolation` names the domain error the cause means.
 // The timeout is required because PostgreSQL's own limits cannot fire when the
 // server stops answering (see databaseCallTimeout); repositories get that
 // limit from repositoryCalls, and readiness passes a shorter one of its own.
@@ -68,9 +63,8 @@ const databaseCalls = <Operation extends string, Failure>(
       diagnostics: diagnosticsFromCause(cause),
     });
 
-  // Decodes a query's result with `schema`, so stored data that is no longer
-  // valid fails as a persistence failure for `operation`, never as a domain
-  // error.
+  // Stored data that is no longer valid fails as a persistence failure for
+  // `operation`, never as a domain error.
   const decodeResult = <S extends Schema.Constraint>(
     operation: Operation,
     schema: S,
@@ -83,8 +77,8 @@ const databaseCalls = <Operation extends string, Failure>(
       );
   };
 
-  // A query without rows to decode. Every cause but a mapped unique
-  // violation, a timeout included, is a persistence failure.
+  // Every cause but a mapped unique violation, a timeout included, is a
+  // persistence failure.
   const run = <A, R, const Map extends UniqueViolations = NoUniqueViolations>(
     operation: Operation,
     query: Effect.Effect<A, unknown, R>,
@@ -143,7 +137,6 @@ const databaseCalls = <Operation extends string, Failure>(
     );
   };
 
-  // A query that returns any number of rows, each decoded with `rowSchema`.
   const many = <
     S extends Schema.Constraint,
     R,

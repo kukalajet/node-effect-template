@@ -1,4 +1,4 @@
-import type { Html } from "@effect/ui/html";
+import type { Html } from "effect/ui/html";
 
 import { tw, withClasses } from "../tw/tw.ts";
 
@@ -7,8 +7,7 @@ const buttonClasses = tw(
 );
 
 // The page's primary action. Inside a disabled fieldset it shows that the form
-// is busy. `className` adds classes, and wins over the button's own where both
-// set the same property. The caller sets its type and adds its label.
+// is busy. The caller sets its type and adds its label.
 const Button = <M>(h: Html.H<M>, className?: string) =>
   h.button.class(withClasses(buttonClasses, className));
 

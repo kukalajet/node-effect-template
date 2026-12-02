@@ -29,8 +29,6 @@ const failedStatement = () =>
     cause: Cause.fail(connectionLost("SECRET_SENTINEL")),
   });
 
-// Runs `program` through the migration reporter and returns its exit and log
-// lines.
 const runMigration = <E>(program: Effect.Effect<void, E>) =>
   Effect.gen(function* () {
     const lines: Array<string> = [];

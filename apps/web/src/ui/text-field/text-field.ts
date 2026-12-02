@@ -1,5 +1,5 @@
-import type { Renderer, Validation } from "@effect/ui";
-import type { Html } from "@effect/ui/html";
+import type { Renderer, Validation } from "effect/ui";
+import type { Html } from "effect/ui/html";
 
 import { Notice } from "../notice/notice.ts";
 import { tw } from "../tw/tw.ts";
@@ -11,8 +11,6 @@ const shownError = (field: Validation.Field<string>): string | undefined => {
   return field.errors[0];
 };
 
-// A labelled input for one field of a `Validation` form, with the field's
-// error under it.
 const TextField = <Msg>(
   h: Html.H<Msg>,
   options: {
@@ -46,7 +44,7 @@ const TextField = <Msg>(
         type: options.type,
         name: options.name,
         autocomplete: options.autocomplete,
-        "aria-invalid": String(error !== undefined),
+        "aria-invalid": error === undefined ? "false" : "true",
         "aria-describedby": error === undefined ? undefined : errorId,
       })
       .value(options.field.value)

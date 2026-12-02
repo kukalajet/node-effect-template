@@ -1,6 +1,3 @@
-import { Html } from "@effect/ui/html";
-import { HtmlLocator, HtmlPlay } from "@effect/ui/html/testing";
-import { Locator, TestHost } from "@effect/ui/testing";
 import { assert, describe, it } from "@effect/vitest";
 import { Context, type Duration, Effect, Layer, Schema } from "effect";
 import {
@@ -9,6 +6,9 @@ import {
   HttpClientResponse,
 } from "effect/http";
 import { TestClock } from "effect/testing";
+import { Html } from "effect/ui/html";
+import { HtmlLocator, HtmlPlay } from "effect/ui/html/testing";
+import { Locator, TestHost } from "effect/ui/testing";
 
 import {
   DatabaseErrorResponse,
@@ -189,10 +189,9 @@ const userRows = HtmlLocator.role("listitem");
 const saving = Locator.text("Saving…", { exact: true });
 
 // Where the API's newest-first order puts a new user.
-const firstRow: Locator.Locator = {
-  description: "the first list item",
-  all: (root) => userRows.all(root).slice(0, 1),
-};
+const firstRow = Locator.make("the first list item", (root) =>
+  userRows.all(root).slice(0, 1),
+);
 
 describe("UsersPage", () => {
   it.effect(
@@ -241,7 +240,6 @@ describe("UsersPage", () => {
         yield* play.expect(emailField).toHaveValue("");
         yield* play.expect(formStatus).toHaveText("Added Ada Lovelace.");
 
-        // Focus is back in the form, where the next user's name goes.
         assert.deepStrictEqual(yield* FocusedFields, ["displayName"]);
       }).pipe(Effect.provide(testLayer(fakeApi([grace])))),
   );
@@ -305,8 +303,6 @@ describe("UsersPage", () => {
             "Could not add the user. A user with this email already exists.",
           );
 
-        // The form keeps what was typed, and focus goes to the email to
-        // correct.
         yield* play.expect(emailField).toHaveValue("ada@example.com");
         yield* play.expect(addUser).toExist();
 
@@ -315,8 +311,6 @@ describe("UsersPage", () => {
         yield* TestClock.adjust(listLatency);
         yield* play.expect(userRows).toHaveCount(1);
 
-        // Sent again with another email, the user is created and the notice
-        // goes.
         yield* play.type(emailField, "ada.again@example.com");
         yield* play.click(addUser);
         yield* play.expect(alert).toBeAbsent();
@@ -452,7 +446,6 @@ describe("UsersPage", () => {
       // Each error is an alert, which a screen reader reads out at once.
       yield* play.expect(alert).toHaveCount(2);
 
-      // The form stays usable, and nothing is on its way to the API.
       yield* play.expect(addUser).toBeDisabled(false);
       yield* play.expect(userRows).toHaveCount(1);
 

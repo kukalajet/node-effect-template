@@ -1,6 +1,6 @@
-import { HtmlLocator } from "@effect/ui/html/testing";
 import { describe, it } from "@effect/vitest";
 import { Effect } from "effect";
+import { HtmlLocator } from "effect/ui/html/testing";
 
 import { viewScene } from "../../test/view-scene.ts";
 import { Notice } from "../notice.ts";

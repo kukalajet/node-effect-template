@@ -1,8 +1,8 @@
-import { UiSchema, Validation } from "@effect/ui";
-import { Html } from "@effect/ui/html";
-import { HtmlLocator, HtmlScene } from "@effect/ui/html/testing";
 import { assert, describe, it } from "@effect/vitest";
 import { Effect, Schema } from "effect";
+import { UiSchema, Validation } from "effect/ui";
+import { Html } from "effect/ui/html";
+import { HtmlLocator, HtmlScene } from "effect/ui/html/testing";
 
 import { TextField } from "../text-field.ts";
 

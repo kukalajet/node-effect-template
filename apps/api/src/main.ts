@@ -38,12 +38,11 @@ const HttpServerLive = Layer.unwrap(
   ),
 );
 
+const CorsLive = Layer.unwrap(Effect.map(webOriginConfig, apiCors));
+
 // accessLog replaces Effect's own HTTP logger, which would log every response,
 // passing health probes included, at Info with its raw cause.
 // test/main.test.ts runs this file to check that it stays off.
-// CORS for the web app's origin, which WEB_ORIGIN names.
-const CorsLive = Layer.unwrap(Effect.map(webOriginConfig, apiCors));
-
 const ServerLive = HttpRouter.serve(
   Layer.mergeAll(
     ApiRoutes.pipe(HttpRouter.provideRequest(RequestServicesLive)),

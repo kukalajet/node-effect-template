@@ -17,7 +17,6 @@ const logPersistenceFailure = (message: string, error: PersistenceFailure) =>
     Effect.annotateLogs(persistenceFailureReport(error)),
   );
 
-// A failed operation is a server error: 500.
 const databaseFailure = (error: PersistenceFailure) =>
   logPersistenceFailure("Database operation failed", error).pipe(
     Effect.andThen(Effect.fail(DatabaseErrorResponse.body)),

@@ -1,7 +1,7 @@
-import { HtmlCommand } from "@effect/ui/html";
-import { Story } from "@effect/ui/testing";
 import { assert, describe, it } from "@effect/vitest";
 import { Effect } from "effect";
+import { HtmlCommand } from "effect/ui/html";
+import { Story } from "effect/ui/testing";
 
 import { SavedUser } from "../list-users.ts";
 import { EmailInput, NameInput, NewUserForm } from "../new-user-form.ts";
@@ -56,8 +56,6 @@ describe("UsersPage", () => {
         .loaded("users", [SavedUser.make({ user: savedAda })])
         .expectExact(HtmlCommand.Focus);
 
-      // The empty form takes focus, ready for the next user, and says which
-      // user it added.
       assert.deepStrictEqual(story.pending[0]?.command.args, {
         ref: NameInput,
       });

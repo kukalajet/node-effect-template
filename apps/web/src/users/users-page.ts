@@ -1,7 +1,7 @@
 import { Page, PageHeader } from "#src/ui/index.ts";
-import { Command, Component, type Renderer, UiSchema } from "@effect/ui";
-import { Html, HtmlCommand } from "@effect/ui/html";
 import { Effect, Layer, Option, Schema } from "effect";
+import { Command, Component, type Renderer, UiSchema } from "effect/ui";
+import { Html, HtmlCommand } from "effect/ui/html";
 
 import { CreateUserSchema, UserSchema } from "@node-effect/domain";
 
@@ -43,7 +43,6 @@ const UsersPageMessage = UiSchema.TaggedEnum({
 });
 type UsersPageMessage = typeof UsersPageMessage.Type;
 
-// The API did not create the user, for `reason`.
 class CreateUserFailed extends Schema.TaggedError<CreateUserFailed>()(
   "CreateUserFailed",
   { reason: Schema.String },
@@ -60,9 +59,6 @@ const withPendingUser =
     ),
   ];
 
-// Asks the API to create a user, which a list that has loaded shows as pending
-// from the submit.
-//
 // The body fails when the API refuses, rather than turning the refusal into a
 // message itself: a run that fails takes its patch off the list at once, while
 // one that succeeds keeps it until the list is fetched again.
@@ -120,8 +116,6 @@ const UsersPageDef = Html.component({
   },
 });
 
-// A valid form asks the API to create the user, unless a create is already
-// running. An invalid one only shows each field's error.
 const submittedNewUser = UsersPageDef.update("SubmittedNewUser", ($) => {
   if ($.model.saving) return $.model;
 
@@ -174,7 +168,6 @@ const UsersPageNoDeps = UsersPageDef.make({
     ),
 });
 
-// The page with the Layers of its query and Command, which need an ApiClient.
 const UsersPage = UsersPageNoDeps.pipe(
   Component.provide(Layer.mergeAll(ListUsers.layer, CreateUser.layer)),
 );

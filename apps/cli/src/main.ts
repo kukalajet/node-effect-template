@@ -22,9 +22,9 @@ import { cli, CliConfigLive } from "./commands.ts";
 // StderrLoggingLive's lines. reportCliFailure logs a failure once, as JSON,
 // and cliTeardown keeps a defect from exiting 0. runMain's own reporting stays
 // off: it would log the raw cause again, as text, outside StderrLoggingLive.
-// test/main.test.ts runs this file to check this, apart from what a command
-// prints and a defect, which users/test/commands.test.ts and
-// test/cli-errors.test.ts cover.
+// test/main.test.ts
+// runs this file to check this, apart from what a command prints and a defect,
+// which users/test/commands.test.ts and test/cli-errors.test.ts cover.
 const main = cli.pipe(
   Command.provide(CommandServicesLive),
   Command.run({ version: packageJson.version }),

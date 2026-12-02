@@ -32,8 +32,6 @@ const apiOrigin = (mode: string) => {
   return `http://${host}:${port}`;
 };
 
-// The page calls the API under /api on its own origin. The dev server and
-// `vp preview` forward those requests to the API without the prefix.
 const apiPathPrefix = /^\/api/;
 
 const config = defineConfig(({ mode }) => {
@@ -45,7 +43,6 @@ const config = defineConfig(({ mode }) => {
   };
 
   return {
-    // Builds styles.css: Tailwind, with the classes the views in src use.
     plugins: [tailwindcss()],
     server: { proxy },
     preview: { proxy },

@@ -24,10 +24,8 @@ class ProbeFailure extends Schema.TaggedError<ProbeFailure>()(
 
 const sentinels = /SECRET_SENTINEL|SQL_SENTINEL|PARAM_SENTINEL/;
 
-// Runs `program` through the worker's failure reporter and returns how it
-// ended and the JSON lines it logged, a job's Debug line included. main.test.ts
-// and once.test.ts run the entry points themselves, with their layers,
-// LoggingLive and runMain.
+// main.test.ts and once.test.ts run the entry points themselves, with their
+// layers, LoggingLive and runMain.
 const runReported = <E>(program: Effect.Effect<void, E>) =>
   Effect.gen(function* () {
     const lines: Array<string> = [];

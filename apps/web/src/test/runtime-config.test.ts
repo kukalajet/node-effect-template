@@ -10,8 +10,6 @@ import { loadApiUrl } from "../runtime-config.ts";
 
 const origin = "https://app.example.com";
 
-// The page's origin answers /config.json with `body` and `status`, and records
-// the URL it was asked for.
 const serving = (status: number, body: string, asked: Array<string>) =>
   Layer.succeed(
     HttpClient.HttpClient,

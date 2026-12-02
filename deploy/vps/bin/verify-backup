@@ -37,14 +37,12 @@ ready_timeout_seconds=120
 check_groups=4
 seconds_per_week=$((7 * 24 * 60 * 60))
 
-# Prints the result of a query to the live database.
 # shellcheck disable=SC2016 # expanded inside the container
 live_psql() {
   bin/compose exec -T postgresql \
     sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1 -AtXc "$1"' sh "$1"
 }
 
-# Prints the result of a query to database $1 in the restore container.
 restored_psql() {
   docker exec "$cid" psql -U postgres -d "$1" -v ON_ERROR_STOP=1 -AtXc "$2"
 }

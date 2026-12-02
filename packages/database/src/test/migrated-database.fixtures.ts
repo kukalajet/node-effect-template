@@ -32,8 +32,6 @@ const readMigrationStatements = () =>
 
 const migrationStatements = readMigrationStatements();
 
-// Connections opened with the returned URL resolve unqualified names in
-// `schemaName` only.
 const withSearchPath = (databaseUrl: string, schemaName: string) => {
   const url = new URL(databaseUrl);
   const options = url.searchParams.get("options") ?? "";
@@ -46,8 +44,6 @@ const withSearchPath = (databaseUrl: string, schemaName: string) => {
   return url.toString();
 };
 
-// Creates the schema with `statements` applied, and drops it with everything
-// in it when the layer is released.
 const testSchema = (schemaName: string, statements: ReadonlyArray<string>) =>
   Layer.effectDiscard(
     Effect.acquireRelease(
@@ -90,8 +86,6 @@ const testDatabase = (
     }),
   );
 
-// Runs an effect on a fresh schema with every migration applied, providing
-// `adapter` built on it.
 const withMigratedDatabase = <Provided, LayerError>(
   adapter: Layer.Layer<Provided, LayerError, AppConfig | Database>,
 ) =>
@@ -101,8 +95,6 @@ const withMigratedDatabase = <Provided, LayerError>(
     ),
   );
 
-// Runs an effect on a fresh schema with nothing in it, on the client
-// `migrate.ts` uses.
 const withEmptyDatabase = Effect.provide(
   testDatabase([], MigrationPgClientLive),
 );

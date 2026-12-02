@@ -39,7 +39,6 @@ const uniqueViolation = (constraint: string) =>
     ),
   });
 
-// Domain errors the tests map outcomes to.
 const labelTaken = { _tag: "LabelTaken" } as const;
 const codeTaken = { _tag: "CodeTaken" } as const;
 const notFound = { _tag: "NotFound" } as const;

@@ -1,11 +1,10 @@
-import { Query } from "@effect/ui";
 import { Effect, Schema } from "effect";
+import { Query } from "effect/ui";
 
 import { CreateUserSchema, UserSchema } from "@node-effect/domain";
 
 import { ApiClient, describeApiFailure } from "../api-client.ts";
 
-// A user the API returned.
 const SavedUser = Schema.TaggedStruct("SavedUser", { user: UserSchema });
 
 // A user this page asked the API to create, shown from the submit in a list that

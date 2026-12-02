@@ -1,13 +1,11 @@
-import type { Html } from "@effect/ui/html";
+import type { Html } from "effect/ui/html";
 
 import { MutedText } from "../muted-text/muted-text.ts";
 import { tw, withClasses } from "../tw/tw.ts";
 
 const pageClasses = tw("mx-auto grid max-w-176 gap-6 px-4 py-12");
 
-// A page's main landmark: one centered column. `className` adds classes, and
-// wins over the page's own where both set the same property. The caller adds
-// its children.
+// A page's main landmark: one centered column.
 const Page = <M>(h: Html.H<M>, className?: string) =>
   h.main.class(withClasses(pageClasses, className));
 

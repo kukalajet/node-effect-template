@@ -1,11 +1,5 @@
 # syntax=docker/dockerfile:1.27.1@sha256:4edf897a3ffa55b89f906fc8cc78afdb3f1834cc9c7083565e611a8a7d5fe99e
 
-# One image runs the API (default command), the web server, the worker, the
-# one-shot worker, the CLI and migrations, and carries deploy/vps for the
-# server's bin/release.
-# Building it runs `pnpm check`, so the image cannot be built from code that
-# fails formatting, lint, type checking or unit tests.
-#
 # The Node version equals devEngines.runtime in package.json, and the pnpm
 # version below equals packageManager: scripts/toolchain.test.ts fails `pnpm
 # check` when they differ, and the `workspace` stage checks Node again.
@@ -26,9 +20,6 @@ RUN test "$(node --version)" = "v$(node -p 'require("./package.json").devEngines
 # devDependency (devEngines.runtime), so this install also downloads and
 # verifies that same Node version, which pnpm's scripts then run on.
 FROM workspace AS check
-# The web app installs @effect/ui from a tarball in the repository (README.md,
-# "Prerelease notes"). It is a devDependency, so only this stage needs it.
-COPY apps/web/vendor ./apps/web/vendor
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store,sharing=locked \
     pnpm install --frozen-lockfile --store-dir /pnpm/store
 # deploy/ holds no code; leaving it out keeps a deployment-only change from
@@ -68,8 +59,7 @@ WORKDIR /app
 # Depending on the check stage keeps failing code out of the image.
 COPY --from=check /checks-passed /checks-passed
 COPY --from=deps /app ./
-# The image runs nothing from the vendored @effect/ui tarball.
-COPY --exclude=web/vendor apps ./apps
+COPY apps ./apps
 # The web app as `pnpm check` built it, which the web server serves.
 COPY --from=check /app/apps/web/dist ./apps/web/dist
 COPY packages ./packages

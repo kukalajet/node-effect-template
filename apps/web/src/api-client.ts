@@ -4,13 +4,10 @@ import { HttpApiClient } from "effect/http-api";
 
 import { Api, PublicErrorEnvelope } from "@node-effect/api-contract";
 
-// The API, called through the client HttpApi derives from the contract the API
-// serves, so every call's payload, success and declared errors are typed.
 class ApiClient extends Context.Service<
   ApiClient,
   HttpApiClient.ForApi<typeof Api>
 >()("@node-effect/web/ApiClient") {
-  // `baseUrl` is where the API answers: the dev server forwards /api to it.
   static readonly layer = (baseUrl: URL) =>
     Layer.effect(ApiClient, HttpApiClient.make(Api, { baseUrl }));
 }
@@ -37,9 +34,8 @@ const describeHttpFailure = (failure: HttpClientError.HttpClientError) => {
   return "The API sent an answer this page could not read";
 };
 
-// What the page says when a call fails: the API's own message for an error its
-// contract declares, and otherwise what was wrong with the answer. Like the
-// API's messages, these end without a full stop.
+// The page's messages for a failed call end without a full stop, like the
+// API's own.
 const describeApiFailure = (failure: unknown): string => {
   if (isPublicError(failure)) return failure.error.message;
 

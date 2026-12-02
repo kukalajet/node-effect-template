@@ -33,7 +33,6 @@ const runCli = (args: ReadonlyArray<string>, env: Record<string, string>) => {
   return { status, stdout, stderr };
 };
 
-// The JSON lines a failing command logged on standard error.
 const loggedLines = (stderr: string) =>
   stderr
     .trimEnd()

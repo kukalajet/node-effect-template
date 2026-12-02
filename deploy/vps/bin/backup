@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 # Backs up PostgreSQL to the restic repository configured in
 # /etc/node-effect-template/restic.env. Runs as root from the backup service,
-# and reports to HEARTBEAT_URL through bin/heartbeat.sh: the URL when the backup
-# succeeds, <URL>/fail with its last error lines as soon as it fails.
+# and reports to HEARTBEAT_URL through bin/heartbeat.sh.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 # shellcheck source=deploy/vps/bin/heartbeat.sh

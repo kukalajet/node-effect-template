@@ -1,21 +1,9 @@
 #!/usr/bin/env bash
 # Checks the host and the production services, every 5 minutes, as root from
 # the monitor service. Reads /etc/node-effect-template/monitor.env and reports
-# to MONITOR_HEARTBEAT_URL through bin/heartbeat.sh: the URL when every check
-# passes, <URL>/fail with one line per problem otherwise. A problem is:
-#
-# - memory in use above MONITOR_MEMORY_PERCENT (90), counting MemAvailable as
-#   free
-# - a filesystem holding / or Docker's data above MONITOR_DISK_PERCENT (80)
-# - Docker not answering
-# - a service in compose.yml without a running container, or with a failing
-#   healthcheck
-# - a container that Docker restarted since the last check
-# - the API not ready, asked the way bin/release asks
-#
-# Until the first release, only the host and Docker are checked. During a
-# release nothing is checked or reported: bin/release checks the services
-# itself, and the switch's grace period outlasts a release.
+# to MONITOR_HEARTBEAT_URL through bin/heartbeat.sh. During a release nothing
+# is checked or reported: bin/release checks the services itself, and the
+# switch's grace period outlasts a release.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -50,7 +38,6 @@ problem() {
   problems=$((problems + 1))
 }
 
-# Prints the mount point of the filesystem holding $1, and how full it is.
 filesystem_use() {
   local usage
   usage=$(df --output=target,pcent "$1" | tail -n 1)
@@ -81,9 +68,8 @@ if [[ $docker_mount != "$root_mount" ]]; then
   check_filesystem "$docker_mount" "$docker_used"
 fi
 
-# Prints one line per container of the project: service, ID, status, health
-# (none without a healthcheck) and restart count. A container without a
-# healthcheck has no Health key, which only `index` reads without an error.
+# A container without a healthcheck has no Health key, which only `index`
+# reads without an error.
 list_containers() {
   local ids
   ids=$(bin/compose ps --all -q)

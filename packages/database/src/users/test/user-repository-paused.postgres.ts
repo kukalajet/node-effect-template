@@ -43,8 +43,6 @@ const pausedTestTimeoutMs = 30_000;
 
 type BackendPid = { readonly pid: number };
 
-// UserRepositoryLive and DatabaseHealthLive on a pool that reaches PostgreSQL
-// through `proxyPort`.
 const repositoryThrough = (databaseUrl: URL, proxyPort: number) => {
   const proxiedUrl = new URL(databaseUrl);
 

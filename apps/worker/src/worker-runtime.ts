@@ -18,7 +18,6 @@ const WorkerServicesLive = UserRepositoryLive.pipe(
   Layer.provideMerge(AppConfig.layer),
 );
 
-// Everything a worker program may use: what WorkerServicesLive provides.
 type WorkerRequirements = Layer.Success<typeof WorkerServicesLive>;
 
 // Runs `program` as the process: 0 when it completes, 1 when it fails, 130

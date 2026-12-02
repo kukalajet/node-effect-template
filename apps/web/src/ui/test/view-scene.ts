@@ -1,7 +1,7 @@
-import type { View } from "@effect/ui";
-import { Html } from "@effect/ui/html";
-import { HtmlScene } from "@effect/ui/html/testing";
 import { Schema } from "effect";
+import type { View } from "effect/ui";
+import { Html } from "effect/ui/html";
+import { HtmlScene } from "effect/ui/html/testing";
 
 // A scene of a view function that sends no messages, rendered as the whole view
 // of a component that does nothing else.

@@ -19,7 +19,6 @@ const request = async (
   return response;
 };
 
-// Checks the status and discards the body.
 const expectStatus = async (
   path: string,
   status: number,

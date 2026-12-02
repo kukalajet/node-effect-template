@@ -16,8 +16,6 @@ import {
 import { serveGroup } from "../../test/group-server.fixtures.ts";
 import { UserHandlers } from "../routes.ts";
 
-// Serves the users routes with a repository, checking every response against
-// the users contract.
 const serve = serveGroup(Api.groups.users, UserHandlers);
 
 const userId = Schema.decodeUnknownSync(UserId)(

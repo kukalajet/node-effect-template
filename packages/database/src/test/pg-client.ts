@@ -30,6 +30,7 @@ const pgClientLayer = (
           listen: () => unexpectedOperation,
           notify: () => unexpectedOperation,
           poolStats: unexpectedOperation,
+          queryTextValues: () => unexpectedOperation,
         } satisfies Omit<PgClient.PgClient, keyof SqlClient.SqlClient>),
       ),
     ),
@@ -74,7 +75,6 @@ const connectionFailingWith = (
   };
 };
 
-// A connection that accepts every query and never answers it.
 const stalledConnection: SqlConnection.Connection = {
   execute: () => Effect.never,
   executeRaw: () => Effect.never,

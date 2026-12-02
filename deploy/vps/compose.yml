@@ -1,7 +1,6 @@
 # Production Compose project, installed as /opt/node-effect-template/compose.yml.
 # Every image carries this file and bin/ under /app/deploy/vps; bin/release
 # installs them from the image it releases once its migration has succeeded.
-# See README.md.
 name: node-effect-template
 
 x-logging: &logging
@@ -18,7 +17,6 @@ x-app: &app
   # loudly.
   # oxfmt-ignore
   image: ${APP_IMAGE_REPOSITORY:?Set it in .env}:${APP_IMAGE_TAG:-unreleased}@${APP_IMAGE_DIGEST:-sha256:0000000000000000000000000000000000000000000000000000000000000000}
-  # The application needs no Linux capabilities and writes only to /tmp.
   read_only: true
   cap_drop: [ALL]
   security_opt: ["no-new-privileges:true"]
@@ -79,7 +77,6 @@ services:
       retries: 15
       start_period: 5s
 
-  # Runs once per release, before the application restarts.
   migrate:
     <<: *app
     command: ["node", "packages/database/src/migrate.ts"]
@@ -109,8 +106,7 @@ services:
       retries: 12
       start_period: 10s
 
-  # The built web app, which the tunnel's second public hostname points at. It
-  # replaces x-app's environment, so it gets no database URL.
+  # Replaces x-app's environment, so it gets no database URL.
   web:
     <<: *app
     command: ["node", "apps/web-server/src/main.ts"]

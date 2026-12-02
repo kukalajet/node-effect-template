@@ -20,10 +20,8 @@ import { jsonBodyHandler } from "../request-body.ts";
 
 const NoteSchema = Schema.Struct({ text: Schema.String });
 
-// Answers with the body it was given.
 const echo = <A>(body: A) => Effect.succeed(body);
 
-// The handler for any endpoint, whatever its payload.
 const echoBody = jsonBodyHandler((body: unknown) => echo(body));
 
 // A complete JSON endpoint of the test's own: payload, limit, the 413 and the
@@ -43,7 +41,6 @@ const NotesApi = HttpApi.make("notes").add(
     .middleware(RequestValidation),
 );
 
-// The same endpoint, without the 415.
 const NotesWithout415Api = HttpApi.make("notes").add(
   HttpApiGroup.make("notes")
     .add(
@@ -58,18 +55,14 @@ const NotesWithout415Api = HttpApi.make("notes").add(
 
 const jsonHeaders = { "content-type": "application/json" };
 
-// A small, valid JSON body. It is bytes, which get no Content-Type of their
-// own as a string would.
+// Bytes, which get no Content-Type of their own as a string would.
 const noteBytes = new TextEncoder().encode(JSON.stringify({ text: "hello" }));
 
-// A POST as the router hands it to a raw handler.
 const notePost = (headers: Record<string, string>, body: string | Uint8Array) =>
   HttpServerRequest.fromWeb(
     new Request("http://localhost/notes", { method: "POST", headers, body }),
   );
 
-// Reads a body as `endpoint`'s raw handler does: the one above, sent as JSON,
-// unless the test gives its own.
 const readBody = (
   endpoint: Parameters<typeof echoBody>[0]["endpoint"],
   headers: Record<string, string> = jsonHeaders,

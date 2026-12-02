@@ -9,14 +9,11 @@ import {
   UnsupportedMediaTypeResponse,
 } from "@node-effect/api-contract";
 
-// What jsonBody reads from an endpoint: its payloads and their types, its
-// identifier and its annotations.
 type BodyEndpoint = HttpApiEndpoint.ConstraintRequest & {
   readonly payload: HttpApiEndpoint.PayloadMap;
   readonly annotations: Context.Context<never>;
 };
 
-// The schema of the JSON payload an endpoint's contract declares.
 type JsonPayload<Endpoint> =
   HttpApiEndpoint.Payload<Endpoint> extends infer S extends Schema.Top
     ? S
@@ -105,7 +102,6 @@ const requireWellFormedStrings = (key: string, value: unknown) => {
   return value;
 };
 
-// The JSON payload's schema among the payloads `endpoint` declares.
 const jsonPayloadSchema = (endpoint: BodyEndpoint) => {
   for (const payload of endpoint.payload.values()) {
     if (payload.encoding._tag === "Json" && "schemas" in payload) {
@@ -116,12 +112,8 @@ const jsonPayloadSchema = (endpoint: BodyEndpoint) => {
   return undefined;
 };
 
-// Reads `endpoint`'s JSON body, which the request must send as
-// application/json: at most the limit `withJsonBodyLimit` set on its contract,
-// decoded with the payload schema the contract declares, unknown fields and
-// text that is not valid Unicode rejected. Fails with the public 400, 413 or
-// 415 body. A contract without a JSON payload or a limit is a mistake in the
-// code, so reading its body dies, naming the endpoint.
+// A contract without a JSON payload or a limit is a mistake in the code, so
+// reading its body dies, naming the endpoint.
 const jsonBody = <Endpoint extends BodyEndpoint>(endpoint: Endpoint) => {
   const schema = jsonPayloadSchema(endpoint);
   const maxBytes = Context.getOption(endpoint.annotations, JsonBodyLimit);
@@ -172,14 +164,11 @@ type RawBodyRequest = {
   readonly payload?: never;
 };
 
-// The handler of an endpoint with a JSON body: reads the body with `jsonBody`
-// and passes it to `handler`, with the raw handler's request for its params,
-// query and headers. It fails with the public 400, 413 or 415 body, so the
-// endpoint must declare PayloadTooLargeResponse and
-// UnsupportedMediaTypeResponse and sit behind RequestValidation, and leaving
-// any of them out does not compile. Neither does registering it with `handle`
-// instead of `handleRaw`: HttpApi would read the body first, without the
-// limit.
+// Fails with the public 400, 413 or 415 body, so the endpoint must declare
+// PayloadTooLargeResponse and UnsupportedMediaTypeResponse and sit behind
+// RequestValidation, and leaving any of them out does not compile. Neither does
+// registering it with `handle` instead of `handleRaw`: HttpApi would read the
+// body first, without the limit.
 const jsonBodyHandler =
   <Request extends RawBodyRequest, A, E, R>(
     handler: (
