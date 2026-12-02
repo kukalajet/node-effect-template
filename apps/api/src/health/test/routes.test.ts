@@ -50,37 +50,35 @@ describe("health routes", () => {
     });
   }
 
-  for (const path of ["/health/ready", "/health"]) {
-    it(`${path} answers 200 when the database is available`, async () => {
-      const database = databaseHealth(true);
-      const server = serve(database.layer);
-      const response = await server.fetch(get(path));
+  it("/health/ready answers 200 when the database is available", async () => {
+    const database = databaseHealth(true);
+    const server = serve(database.layer);
+    const response = await server.fetch(get("/health/ready"));
 
-      assert.strictEqual(response.status, 200);
+    assert.strictEqual(response.status, 200);
 
-      assert.deepStrictEqual(await response.json(), {
-        status: "ok",
-        database: "ok",
-      });
-
-      assert.strictEqual(database.health.checks, 1);
+    assert.deepStrictEqual(await response.json(), {
+      status: "ok",
+      database: "ok",
     });
 
-    it(`${path} answers 503 when the database is down`, async () => {
-      const database = databaseHealth(false);
-      const server = serve(database.layer);
-      const response = await server.fetch(get(path));
+    assert.strictEqual(database.health.checks, 1);
+  });
 
-      assert.strictEqual(response.status, 503);
+  it("/health/ready answers 503 when the database is down", async () => {
+    const database = databaseHealth(false);
+    const server = serve(database.layer);
+    const response = await server.fetch(get("/health/ready"));
 
-      assert.deepStrictEqual(await response.json(), {
-        error: {
-          code: "DATABASE_UNAVAILABLE",
-          message: "The database is unavailable",
-        },
-      });
+    assert.strictEqual(response.status, 503);
 
-      assert.strictEqual(database.health.checks, 1);
+    assert.deepStrictEqual(await response.json(), {
+      error: {
+        code: "DATABASE_UNAVAILABLE",
+        message: "The database is unavailable",
+      },
     });
-  }
+
+    assert.strictEqual(database.health.checks, 1);
+  });
 });

@@ -81,12 +81,10 @@ jobs:
         run: bash scripts/smoke-docker.sh
       # Fails on High and Critical vulnerabilities that have a fix, printing a
       # table of every fixable one. .grype.yaml says how to accept a finding.
-      # scan.yml repeats this scan weekly: keep the two the same.
       - name: Scan the image
         uses: anchore/scan-action@27805bf3b4e84b4a5c980df22ed233c00390a439 # v7.4.2
         with:
           image: docker:node-effect-template:ci
-          # renovate: datasource=github-releases depName=anchore/grype
           grype-version: v0.121.0
           config: .grype.yaml
           only-fixed: true
@@ -95,8 +93,7 @@ jobs:
           output-format: table
 
   # Database adapter tests against PostgreSQL itself. Each test creates and
-  # drops its own schema in this throwaway database, and the runtime role tests
-  # create and drop cluster-wide roles, which needs the image's superuser.
+  # drops its own schema in this throwaway database.
   postgres:
     runs-on: ubuntu-latest
     timeout-minutes: 20

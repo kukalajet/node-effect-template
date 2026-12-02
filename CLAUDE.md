@@ -54,8 +54,8 @@ allowed.
 lint-fixes. `pnpm check` includes `pnpm db:verify`, so a schema change needs its
 generated migration (`pnpm db:generate`). Never edit the migrations in
 `drizzle/` or the vendored `tools/oxlint/anti-slop/`, and replace the vendored
-`@effect/ui` build in `apps/web/vendor/` only as README.md's "Updating Effect
-UI" says.
+`@effect/ui` build in `apps/web/vendor/` only as `apps/web/vendor/README.md`
+says.
 
 `pnpm check` type-checks with `@effect/tsgo`'s build of `tsc`, so Effect's
 diagnostics fail it like type errors: an Effect that is never run, `yield` where

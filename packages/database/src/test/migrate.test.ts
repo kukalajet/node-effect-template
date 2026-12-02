@@ -6,7 +6,7 @@ import { EffectDrizzleQueryError } from "drizzle-orm/effect-core";
 import { Cause, ConfigProvider, Effect, Exit, Logger } from "effect";
 import { SqlError } from "effect/sql";
 
-import { runtimeRoleConfig } from "@node-effect/config";
+import { appConfig } from "@node-effect/config";
 
 import { reportMigrationFailure } from "../migrate.ts";
 
@@ -101,7 +101,7 @@ describe("migration failure reporting", () => {
     Effect.gen(function* () {
       // How `migrate` fails without its configuration: the operator must see
       // which variable is missing.
-      const missingConfiguration = runtimeRoleConfig.parse(
+      const missingConfiguration = appConfig.parse(
         ConfigProvider.fromEnv({ env: {} }),
       );
 
@@ -109,7 +109,7 @@ describe("migration failure reporting", () => {
         Effect.asVoid(missingConfiguration),
       );
 
-      assert.match(output, /APP_DATABASE_USER/);
+      assert.match(output, /DATABASE_URL/);
     }),
   );
 
@@ -150,10 +150,8 @@ const runMigrate = (env: Record<string, string>) => {
 };
 
 describe("migrate.ts as a process", () => {
-  it("reports missing role settings once, naming them, and exits 1", () => {
-    const { status, stderr, lines } = runMigrate({
-      DATABASE_URL: unreachableDatabaseUrl,
-    });
+  it("reports a missing database URL once, naming it, and exits 1", () => {
+    const { status, stderr, lines } = runMigrate({});
 
     assert.strictEqual(status, 1);
     assert.strictEqual(stderr, "");
@@ -163,14 +161,12 @@ describe("migrate.ts as a process", () => {
       [["Database migration failed", "ERROR"]],
     );
 
-    assert.include(lines[0]?.cause, "APP_DATABASE_USER");
+    assert.include(lines[0]?.cause, "DATABASE_URL");
   });
 
   it("reports a database it cannot reach by its tag and diagnostics, and exits 1", () => {
     const { status, stdout, stderr, lines } = runMigrate({
       DATABASE_URL: unreachableDatabaseUrl,
-      APP_DATABASE_USER: "app_runtime",
-      APP_DATABASE_PASSWORD: "PASSWORD_SENTINEL",
     });
 
     assert.strictEqual(status, 1);
@@ -181,8 +177,8 @@ describe("migrate.ts as a process", () => {
       [["Database migration failed", "ERROR"]],
     );
 
-    assert.include(lines[0]?.cause, "SqlError");
+    assert.include(lines[0]?.cause, "EffectDrizzleQueryError");
     assert.include(lines[0]?.cause, "ConnectionError");
-    assert.notMatch(stdout, /SECRET_SENTINEL|PASSWORD_SENTINEL/);
+    assert.notMatch(stdout, /SECRET_SENTINEL/);
   });
 });

@@ -8,31 +8,27 @@ feature, the polling job, the CLI's users commands and the web app's page are
 examples to replace with your own.
 
 Node runs the TypeScript sources of the API, the worker and the CLI directly:
-there is no build step. Vite bundles the web app for the browser. Packages
-follow dependency boundaries and application code is grouped by feature. See
-[ARCHITECTURE.md](./ARCHITECTURE.md) for code placement, Effect composition and
-testing conventions, and [READABILITY.md](./READABILITY.md) for the code style
-that lint cannot check.
+there is no build step. Vite bundles the web app for the browser. Read on:
+
+- [ARCHITECTURE.md](./ARCHITECTURE.md): where code goes, how services and layers
+  are composed, how errors and processes behave, how to test, and a glossary.
+- [READABILITY.md](./READABILITY.md): the code style that lint cannot check.
+- [deploy/vps/README.md](./deploy/vps/README.md): the production server, its
+  releases, backups and monitoring.
 
 ## Prerequisites
 
 - **pnpm 12**, installed standalone (see
-  [pnpm's installation guide](https://pnpm.io/installation)). The repository
-  pins pnpm's exact version in `packageManager` and `devEngines`, and pnpm
-  switches to that version by itself. A Corepack shim from an older Node also
-  works through `packageManager`; Node 26 itself ships without Corepack.
-- **No separate Node install.** `devEngines.runtime` pins Node's exact version,
-  and `pnpm install` downloads it into `node_modules`. Every `pnpm run` and
-  `pnpm exec` uses that copy, whatever `node` your shell has.
-- **Docker** with Compose, for PostgreSQL, the container stack, the static
-  checks and the image scan.
-- **Bash**, for the Docker smoke test, the static checks and the image scan,
-  with curl for the smoke test and Git for the static checks.
+  [pnpm's installation guide](https://pnpm.io/installation)). pnpm switches to
+  the exact version `packageManager` pins, and `pnpm install` downloads the Node
+  that `devEngines.runtime` pins into `node_modules`. Every `pnpm run` and
+  `pnpm exec` uses that Node, whatever `node` your shell has.
+- **Docker** with Compose, for PostgreSQL, the container stack and the static
+  checks, and **Bash** with curl and Git for the scripts.
 
 ## Getting started
 
-After creating a repository from this template, give it its own name before
-making other changes:
+After creating a repository from this template, give it its own name first:
 
 ```sh
 pnpm run init my-project
@@ -42,363 +38,150 @@ docker compose up -d --wait postgresql
 pnpm db:migrate
 ```
 
-- `pnpm run init` rewrites the package scope, database names, image and Compose
-  project names, and service keys in every text file, then reformats the files
-  it changed, because the new name changes line lengths. pnpm installs the
-  dependencies first when `node_modules` is missing. Use `pnpm run init`:
-  `pnpm init` is pnpm's own command.
-- `pnpm install` links the renamed workspace packages and installs the Git
-  hooks.
-- Keep real secrets out of committed files; `.env` is ignored by Git.
+`pnpm run init` rewrites the package scope, database names, and image and
+Compose project names in every text file, then reformats what it changed
+(`pnpm init` is pnpm's own command). `pnpm install` links the workspace packages
+and installs the Git hooks. `.env` is ignored by Git.
 
-Then run the applications in separate terminals:
+Then run each application in a terminal of its own:
 
 ```sh
-pnpm dev:api
+pnpm dev:api     # http://127.0.0.1:8000, with Swagger UI at /docs
 pnpm dev:worker
-```
-
-Both load `.env` with `node --env-file` and restart when a source file changes.
-The API listens on `http://127.0.0.1:8000`; open `/docs` for Swagger UI.
-
-The CLI runs one command with `.env` and exits; `pnpm cli --help` lists them:
-
-```sh
+pnpm dev:web     # http://localhost:5173, forwarding /api to the API
 pnpm cli users create --email ada@example.com --display-name "Ada Lovelace"
 pnpm cli users list
 ```
 
-For the web app, run its dev server beside the API and open
-`http://localhost:5173`:
-
-```sh
-pnpm dev:web
-```
-
-It forwards `/api` to the API at the `API_HOST` and `API_PORT` in `.env`. See
-[Web app](#web-app).
+The API and the worker load `.env` and restart when a source file changes. The
+CLI runs one command and exits; `pnpm cli --help` lists them.
 
 ### Environment
 
-| Variable                                            | Default            | Used by                                                                        |
-| --------------------------------------------------- | ------------------ | ------------------------------------------------------------------------------ |
-| `DATABASE_URL`                                      | required           | API, worker, CLI, migrations, Drizzle Kit, PostgreSQL tests                    |
-| `DATABASE_STATEMENT_TIMEOUT_MS`                     | `10000`            | API, worker and CLI: PostgreSQL cancels a statement that runs longer (below)   |
-| `API_HOST`                                          | `127.0.0.1`        | API, web app's `/api` proxy                                                    |
-| `API_PORT`                                          | `8000`             | API, web app's `/api` proxy; Compose also publishes the container API on it    |
-| `WEB_ORIGIN`                                        | required           | API: the one origin it allows cross-origin requests from ([Web app](#web-app)) |
-| `WEB_HOST`                                          | `127.0.0.1`        | Web server                                                                     |
-| `WEB_PORT`                                          | `8080`             | Web server; Compose also publishes the container web server on it              |
-| `PUBLIC_API_URL`                                    | required           | Web server: the API URL it gives the page, which browsers call                 |
-| `WORKER_POLL_INTERVAL_MS`                           | `5000`             | Worker: the pause after each pass of a job                                     |
-| `WORKER_PASS_TIMEOUT_MS`                            | `60000`            | Worker: a pass of a job that runs longer fails the worker                      |
-| `LOG_LEVEL`                                         | `Info`             | API, worker, CLI and migrations: the lowest level logged ([Logs](#logs))       |
-| `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | see `.env.example` | Compose's PostgreSQL, and the database URL Compose gives `migrate`             |
-| `APP_DATABASE_USER`, `APP_DATABASE_PASSWORD`        | see `.env.example` | `migrate`, which creates this role; Compose's API, worker and CLI log in as it |
-| `POSTGRES_PORT`                                     | `5432`             | The loopback port Compose publishes PostgreSQL on                              |
+| Variable                                            | Default             | Used by                                                                  |
+| --------------------------------------------------- | ------------------- | ------------------------------------------------------------------------ |
+| `DATABASE_URL`                                      | required            | API, worker, CLI, migrations, Drizzle Kit, PostgreSQL tests              |
+| `DATABASE_STATEMENT_TIMEOUT_MS`                     | `10000`             | API, worker and CLI: PostgreSQL cancels a statement that runs longer     |
+| `API_HOST`, `API_PORT`                              | `127.0.0.1`, `8000` | API, and the web dev server's `/api` forwarding                          |
+| `WEB_ORIGIN`                                        | required            | API: the one origin it allows cross-origin requests from                 |
+| `WEB_HOST`, `WEB_PORT`                              | `127.0.0.1`, `8080` | Web server                                                               |
+| `PUBLIC_API_URL`                                    | required            | Web server: the API URL it gives the page                                |
+| `WORKER_POLL_INTERVAL_MS`                           | `5000`              | Worker: the pause after each pass of a job                               |
+| `WORKER_PASS_TIMEOUT_MS`                            | `60000`             | Worker: a longer pass fails the worker                                   |
+| `LOG_LEVEL`                                         | `Info`              | Every Node process: the lowest level logged ([Logs](#logs))              |
+| `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | see `.env.example`  | Compose's PostgreSQL, and the database URL Compose gives every container |
+| `POSTGRES_PORT`                                     | `5432`              | The loopback port Compose publishes PostgreSQL on                        |
 
-`packages/config` validates the application variables; `DATABASE_URL` stays
-redacted in logs. If you change `POSTGRES_PORT` or the credentials, change
-`DATABASE_URL` in `.env` to match. Native commands all use that one owner URL,
-so `pnpm dev:api`, `pnpm dev:worker` and `pnpm cli` run as the owner, unlike the
-containers (see [Database roles](#database-roles)).
+`packages/config` validates these at startup, and `DATABASE_URL` stays redacted
+in logs. Native commands read `DATABASE_URL` from `.env`, and Compose builds
+each container's from the `POSTGRES_*` settings, so if you change
+`POSTGRES_PORT` or the credentials, change `DATABASE_URL` to match. Every
+process connects as the database's owner.
 
-## Application behavior
+## What it does
+
+### API
 
 | Endpoint            | Purpose                                                                                                             |
 | ------------------- | ------------------------------------------------------------------------------------------------------------------- |
 | `GET /health/live`  | Process liveness; never touches PostgreSQL                                                                          |
 | `GET /health/ready` | PostgreSQL readiness (`select 1`, 5 second timeout); 503 when unavailable                                           |
-| `GET /health`       | Alias for readiness                                                                                                 |
 | `GET /users`        | Up to `limit` users (1–100, default 50), newest first; 400 for any other `limit`                                    |
 | `GET /users/:id`    | One user; 400 for a malformed id, 404 when unknown                                                                  |
 | `POST /users`       | 201 with the user; 400 for invalid input, 409 for a taken email, 413 > 4 KiB, 415 unless sent as `application/json` |
 | `GET /openapi.json` | OpenAPI 3.1 document generated from the endpoint contracts                                                          |
 | `GET /docs`         | Swagger UI for that document                                                                                        |
 
-Every error response has the same shape, and the contract lists each code an
-endpoint can return:
+Every error has the same shape, and each endpoint's contract lists the codes it
+can return:
 
 ```json
 { "error": { "code": "USER_NOT_FOUND", "message": "User not found" } }
 ```
 
-Invalid path parameters, query strings, headers, malformed JSON, unknown fields
-and a body whose text is not valid Unicode (bytes that are not UTF-8, or a lone
-surrogate written as an escape such as `\ud800`) are `400 INVALID_REQUEST`. A
-body that is not sent as `application/json`, with or without a `charset`
-parameter, is `415 UNSUPPORTED_MEDIA_TYPE` whatever it holds: a browser can post
-`text/plain`, or a body with no content type, to another site without a CORS
-preflight. A failed database operation is `500 DATABASE_ERROR`; failed readiness
-is `503 DATABASE_UNAVAILABLE`. Two codes belong to no endpoint: a request that
-matches no route is `404 NOT_FOUND`, and a failure the API did not expect, a
-defect, is `500 INTERNAL_ERROR`. Responses never carry the cause, and logs carry
-only safe diagnostics such as a SQLSTATE code.
+Invalid input is `400 INVALID_REQUEST`, a failed database operation
+`500 DATABASE_ERROR` and failed readiness `503 DATABASE_UNAVAILABLE`. A request
+that matches no route is `404 NOT_FOUND`, and a failure the API did not expect
+is `500 INTERNAL_ERROR`. Responses never carry the cause. The API starts while
+PostgreSQL is down, and every database call has a time limit; see
+[Process lifecycle](./ARCHITECTURE.md#process-lifecycle).
 
-The API starts while the database is unavailable, because the connection pool
-opens connections on demand. Liveness stays 200 during an outage; readiness and
-user requests fail until PostgreSQL returns. A `DATABASE_URL` that does not
-parse stops it from starting, as invalid configuration does.
+### Worker
 
-Database work has time limits. On the connections of the API, the worker and the
-CLI, PostgreSQL cancels a statement after `DATABASE_STATEMENT_TIMEOUT_MS`
-(SQLSTATE 57014) and a wait for a lock after 8 seconds (55P03), and ends a
-session left idle inside a transaction for 30 seconds. A query waits at most 5
-seconds for a pooled connection. PostgreSQL enforces its own limits, so none of
-them fires when the server stops answering; each repository call therefore also
-gives up by itself after the pool wait, the statement timeout and 2 seconds more
-(17 seconds by default), and readiness after 5 seconds. The driver then waits up
-to 5 seconds more for the server to confirm it cancelled the query, so a request
-already sent on an open connection to a server that stopped answering fails
-after 22 seconds by default, or 10 for readiness. That connection is then
-dropped, and a request that has to open a new one fails within 5 seconds, when
-connecting gives up. A statement, lock or pool timeout, a session ended for
-idling inside a transaction (25P03), or a call that gives up, is a failed
-database operation: `500 DATABASE_ERROR`, or `503` for readiness, logged with
-its safe diagnostics.
-
-`DATABASE_STATEMENT_TIMEOUT_MS` accepts 1 to 2147483647, PostgreSQL's limit.
-Below 8000, a statement waiting for a lock is cancelled as a statement timeout
-(57014) before its lock wait gives up, and below 5000, a query queued behind a
-migration that waits for a lock fails before the migration gives up. Migrations
-run on their own connection, without a statement timeout, and give up after
-waiting 5 seconds for a lock.
-
-The worker runs each job on its own loop, waiting `WORKER_POLL_INTERVAL_MS`
-after each pass. The example job reads up to five users and logs how many it
-found, at Debug. The first failure in any loop stops the worker with exit code
-1, and the process supervisor (Compose's `restart: unless-stopped`) starts it
-again. A pass that runs longer than `WORKER_PASS_TIMEOUT_MS` is interrupted, so
-its open transaction never commits, and fails the worker the same way with a
-`TimeoutError` naming the job; split work that needs longer into several passes.
-If the pass is waiting on a database that has stopped answering, the driver
-first takes up to 5 seconds to cancel the query, and SIGTERM waits as long. The
-polling example provides no claims, leases, checkpoints or retries.
-
-For one pass of every job, then exit. At the default level a pass that succeeds
-writes nothing and exits 0, so these show the job's line with `LOG_LEVEL=Debug`,
-which takes precedence over `.env`:
+The worker runs each job of its job table on a loop of its own, waiting
+`WORKER_POLL_INTERVAL_MS` after each pass. The example job reads up to five
+users and logs how many it found, at Debug. The first failure, or a pass longer
+than `WORKER_PASS_TIMEOUT_MS`, stops the worker with exit code 1, and the
+supervisor (Compose's `restart: unless-stopped`) starts it again; nothing
+retries a pass. `pnpm sample:worker` runs one pass of every job and exits:
 
 ```sh
 LOG_LEVEL=Debug pnpm sample:worker
-# Or, with the container image built:
-LOG_LEVEL=Debug docker compose run --rm worker-once
 ```
 
 ### Command line
 
-The CLI runs one command and exits. `--help` lists the commands, also after a
-group such as `users`, and `--version` prints the CLI's version.
+| Command                                              | What it does                                             |
+| ---------------------------------------------------- | -------------------------------------------------------- |
+| `users list [--limit <n>]`                           | Prints up to `n` users (1–100, default 50), newest first |
+| `users get <id>`                                     | Prints one user                                          |
+| `users create --email <email> --display-name <name>` | Creates a user and prints it                             |
 
-| Command                                              | What it does                                                                     |
-| ---------------------------------------------------- | -------------------------------------------------------------------------------- |
-| `users list [--limit <n>]`                           | Prints up to `n` users (1–100, default 50), newest first                         |
-| `users get <id>`                                     | Prints one user; `User not found` when there is none with that id                |
-| `users create --email <email> --display-name <name>` | Creates a user and prints it; `A user with this email already exists` when taken |
+A command prints each user on standard output as one line of JSON, as the API
+sends it, and writes errors and log lines to standard error. It exits 0 when it
+succeeds, 1 when it fails and 130 when SIGINT or SIGTERM stops it. `--help`,
+`--version` and invalid input need no configuration.
 
-```sh
-pnpm cli users list --limit 10 | jq -r .email
-# Or, with the container image built:
-docker compose run --rm cli users list --limit 10
-```
+### Web app
 
-On standard output a command prints each user as one line of JSON, as the API
-sends it. `--help` and `--version` print there too, and so does the command's
-help after invalid input. Standard error gets what is wrong with the input, such
-as an email without a domain, the message for a domain error, such as
-`User not found`, and log lines, so check the exit code before reading standard
-output. The CLI exits 0 when the command succeeds or prints its help or version,
-1 when it fails, and 130 when SIGINT or SIGTERM stops it. Flags and arguments
-are checked before the command reads its configuration or connects, so `--help`,
-`--version` and invalid input need neither. A group run without a command, such
-as `pnpm cli users`, prints its help too, but it reads the configuration first,
-so it needs `DATABASE_URL`, though it opens no connection. A command that cannot
-reach the database fails as a worker pass does, with one `CLI failed` line that
-carries its safe diagnostics, and nothing retries it.
+`apps/web` is one page built with [Effect UI](https://ui.effect.website/), an
+Elm Architecture library for Effect. It lists the users `GET /users` returns and
+adds one with `POST /users`:
+
+- Its client is derived from `@node-effect/api-contract`, the contract the API
+  serves, so each call's payload, success and errors are typed.
+- The list is an Effect UI query. The form checks each field with the domain
+  schema the API decodes it with, and shows the new user, marked "Saving…",
+  until the API answers.
+- Views use Tailwind utilities, each class list in `tw("…")`, with the theme
+  tokens in `src/styles.css`. Components that more than one view uses are in
+  `src/ui/`, imported from `#src/ui/index.ts`.
+- Its tests run the page on Effect UI's test host, without a browser.
+
+In production the page and the API have origins of their own, such as
+`https://app.example.com` and `https://api.example.com`. `apps/web-server`
+serves the build in `apps/web/dist`: `index.html` for any page path, hashed
+assets cached for a year, and a Content Security Policy on every response. It
+answers `/config.json` with `PUBLIC_API_URL`, which the page reads before it
+mounts, so one image runs against any API. The API allows cross-origin requests,
+with credentials, from `WEB_ORIGIN` alone. In development `pnpm dev:web` puts
+the page and the API on one origin.
+
+Effect UI is in public preview and not on npm; see
+[Prerelease notes](#prerelease-notes).
 
 ### Logs
 
-The API, the worker and `migrate` write one JSON object per line to standard
-output, through `LoggingLive` in `packages/config/src/logging.ts`. The CLI
-writes the same lines to standard error, through `StderrLoggingLive`, so they
-never mix with what a command prints, unless `docker compose run` gives the CLI
-a terminal (see [Local container stack](#local-container-stack)). This is the
-access line of an API request, spread over several lines here:
+Every Node process writes one JSON object per line to standard output, through
+`LoggingLive` in `packages/config/src/logging.ts`; the CLI writes them to
+standard error. `LOG_LEVEL` is `All`, `Trace`, `Debug`, `Info` (the default),
+`Warn`, `Error`, `Fatal` or `None`, spelled exactly so; any other value stops
+the process at startup. A failure that stops a process is one Error line:
+`API failed`, `Worker failed`, `CLI failed`, `Web server failed` or
+`Database migration failed`.
 
-```json
-{
-  "message": "Sent HTTP response",
-  "level": "INFO",
-  "timestamp": "2026-10-28T07:41:29.080Z",
-  "annotations": {
-    "method": "GET",
-    "path": "/users",
-    "status": 200,
-    "durationMs": 1,
-    "cfRay": "8f1d2c3b4a5e6f70-FRA"
-  },
-  "spans": {},
-  "fiberId": "#48",
-  "traceId": "be603e828a153116646a9351644e029b",
-  "spanId": "7c2538f6041fa617"
-}
-```
-
-Every line has Effect's JSON fields: `message`, `level`, `timestamp`, `cause`
-(only when there is one), `annotations`, `spans` and `fiberId`. While a span is
-active, as during every API request and worker pass, it also has `traceId` and
-`spanId`.
-
-`LOG_LEVEL` sets the lowest level logged: `Info` by default, or `All`, `Trace`,
-`Debug`, `Warn`, `Error`, `Fatal` or `None`, spelled exactly so. An empty value
-means the default. `Debug` adds the worker job's line for each pass; `Fatal` and
-`None` also silence failure reports. Any other value stops the process at
-startup with exit code 1 and one `Invalid logging configuration` line that lists
-the accepted values.
-
-The API logs one access line per request, `Sent HTTP response`, after it sends
-the response. Its annotations are `method`, `path`, `status`, `durationMs`, and
-`cfRay` when the request carries Cloudflare's `cf-ray` header with a plain
-value: up to 64 letters, digits and hyphens. Any client can send the header, so
-another value is left out rather than logged.
-
-- A 5xx response is logged at Error, anything else at Info. Clients and scanners
-  cause 4xx responses all day, and none of them is a fault of the server.
-- Only a 5xx line has a `cause`: the failure or defect behind it, with a
-  persistence failure that is itself the failure or a defect reduced to its tag,
-  operation and diagnostics, as the worker and `migrate` report theirs. Other
-  defects keep their message and stack. A handled database failure
-  (`500 DATABASE_ERROR`, `503 DATABASE_UNAVAILABLE`) has no cause on the access
-  line; the handler logs its diagnostics on a line of its own with the same
-  `traceId` and `spanId`.
-- The path is logged without its query string or fragment, which can carry
-  tokens or personal data. The client's address (behind the tunnel,
-  cloudflared's), user agent and other headers are not logged either. Cloudflare
-  may have them for a ray ID, depending on the plan: every plan can look up
-  sampled security events, but a log of every request needs the Log Explorer
-  add-on or Enterprise.
-- `/health`, `/health/live` and `/health/ready` are logged only when they answer
-  4xx or 5xx. The healthcheck calls liveness every 5 seconds in the local
-  `docker-compose.yml` and every 10 in `deploy/vps/compose.yml`, 8,640 times a
-  day, and `bin/release` polls readiness during a release.
-
-A failure that stops a process is one Error line, `API failed`, `Worker failed`,
-`CLI failed` or `Database migration failed`, with database failures reduced the
-same way. Invalid input and a domain error stop the CLI with a message on
-standard error and no log line.
-
-**Following a request.** Each request runs in a span of its own, in a new trace
-unless the request names one, so its access line and every line its handlers log
-share a `traceId`. A client names the trace with a W3C `traceparent` or B3
-header, so the trace ID is neither secret nor unique. In production the ray ID
-is the one to start from: Cloudflare assigns it at the edge and returns it to
-the client in the `cf-ray` response header. Ray IDs are not guaranteed to be
-unique either, so check the line's timestamp. Find the request by its ray ID,
-then everything it logged by its trace ID:
+The API logs one `Sent HTTP response` line per request with its `method`, `path`
+without the query string, `status`, `durationMs`, and Cloudflare's `cfRay` when
+the request has one. A 5xx is logged at Error with its cause, a database failure
+reduced to its safe diagnostics. Passing health probes are not logged. Each
+request runs in a span, so every line it logs shares a `traceId`. In production,
+find a request by the ray ID Cloudflare returns in its `cf-ray` header, then
+everything it logged by its trace ID:
 
 ```sh
 docker compose logs api | grep 8f1d2c3b4a5e6f70-FRA
 docker compose logs api | grep be603e828a153116646a9351644e029b
 ```
-
-Each worker pass runs in a trace of its own too.
-
-**Before adding a trace exporter or error reporter.** Effect records spans even
-without an exporter, and their exits hold raw causes: a server span whose
-request failed with a 5xx ends with the cause, and every `Effect.fn` span, such
-as `UserRepository.list`, with its error. OpenTelemetry exports those as
-`exception` events whose `exception.message` and `exception.stacktrace` include
-the whole `[cause]:` chain, so SQL, parameters and stored values would reach the
-tracing backend. HttpApi and the HTTP server also pass raw causes to any
-`ErrorReporter`. Log lines become span events too, but they carry the cause the
-line logged, which the app has already reduced. The server span also records
-what the access log leaves out on purpose: the full URL with its query string
-(`url.full`, `url.query`), the user agent (`user_agent.original`) and the
-client's address (`client.address`); Effect redacts only a few signing
-parameters (`UrlParams.CurrentRedactedNames`). Reduce persistence failures with
-`redactPersistenceFailures`, and drop or redact those attributes, before
-anything leaves the process.
-
-## Web app
-
-`apps/web` is one page built with [Effect UI](https://ui.effect.website/)
-(`@effect/ui`), Effect's frontend library in the Elm Architecture: a component's
-Model changes only in its `update`, and its side effects are Commands that the
-runtime runs. The page lists the users `GET /users` returns and adds one with
-`POST /users`.
-
-- **A typed client.** `src/api-client.ts` derives the client from
-  `@node-effect/api-contract`, the contract the API serves, so each call's
-  payload, success and declared errors are typed. A declared error shows the
-  API's own message; any other failure says that the API could not be reached,
-  which status it answered with, or that its answer could not be read. In
-  development the page calls the API under `/api` on its own origin, and
-  `pnpm dev:web` forwards those requests to it.
-- **A query for the list.** `ListUsers` in `src/users/list-users.ts` is an
-  Effect UI query: the runtime fetches it when the page renders and caches the
-  result, which the view shows as loading, failed or loaded. When fetching it
-  again fails, the users it had loaded stay, under the reason.
-- **An optimistic create.** The form checks each field with the domain schema
-  the API decodes it with. A valid submit issues `CreateUser`, a Command whose
-  optimistic patch puts the new user at the top of a loaded list, marked
-  "Saving…", before the API answers. If the API refuses it, as with
-  `409 USER_ALREADY_EXISTS`, the row goes at once, and the form says why and
-  keeps what was typed. If the API creates it, the row stays until the list is
-  fetched again, and the saved user takes its place in the render that empties
-  the form. The form then says which user it added. A list slower than five
-  seconds gives the form back first, and if fetching the list fails, the row
-  goes and only the form shows the new user. The form is disabled while the
-  create runs, and its end puts focus back in it. Its errors and messages are
-  live regions, which screen readers announce.
-- **Tailwind for styles.** The views style their elements with
-  [Tailwind](https://tailwindcss.com/) utility classes, which
-  `@tailwindcss/vite` builds into `src/styles.css` from the classes it finds in
-  `src/`. The colors are theme tokens in that file, such as `bg-surface` and
-  `text-muted`, with dark values for a dark color scheme, and so is the `narrow`
-  breakpoint (`max-narrow:`), below which the page stacks in one column. A class
-  list goes in `tw("…")`, which returns it as it is: `pnpm fix` sorts the
-  classes in it, and the Tailwind extension for VS Code or Zed completes them.
-- **Shared components.** What more than one view uses is a view function in
-  `src/ui/`, such as `Card(h)` or `Button(h)`: a plain function of `h` that
-  returns the element's builder, so the caller adds its children. Each has a
-  folder with its tests, which render it in an Effect UI scene and check what a
-  user meets, such as roles, names and alerts, rather than its classes. Views
-  import them from `#src/ui/index.ts`: `#src/` is the web app's own `src/`, set
-  by `imports` in its `package.json`, which Node, Vite and TypeScript all read.
-  Effect UI's `.class` replaces earlier classes, so each component takes the
-  caller's classes as an argument, such as `Notice(h, tw("mt-2"))`, and merges
-  them with `withClasses`: where both set the same property, the caller's wins.
-- **Tests without a browser.** `src/users/test/` drives `update` in a story, and
-  the whole page in a play on Effect UI's test host: the real client over a fake
-  `HttpClient`, whose answers `TestClock` holds back so the test can look at the
-  page before and after them. `src/test/` checks what the page says for each
-  kind of failed call. `pnpm test` runs them with the other unit tests.
-
-`pnpm build:web` writes the page to `apps/web/dist`, and `pnpm preview:web`
-serves that build with the same `/api` forwarding.
-
-In production the page and the API have origins of their own, such as
-`https://app.example.com` and `https://api.example.com`:
-
-- **The web server.** `apps/web-server` serves `apps/web/dist`: `index.html` for
-  any path without a file extension, so a link to any page of the app loads it,
-  and 404 for a missing file. Files under `assets/`, which Vite names by their
-  content, are cached for a year, and everything else is checked again on each
-  load. Every response carries a Content Security Policy that allows only the
-  page's own files and calls to its own origin and the API, and forbids framing.
-  `pnpm start:web` runs it with `.env` on `http://127.0.0.1:8080`, after
-  `pnpm build:web`.
-- **The API URL at runtime.** Before it mounts, the page reads `apiUrl` from
-  `/config.json` on its own origin. The web server answers it from
-  `PUBLIC_API_URL`, so one image runs against any API. In development,
-  `apps/web/public/config.json` answers `/api`, which the dev server forwards.
-- **CORS.** The API allows cross-origin requests, with credentials, from
-  `WEB_ORIGIN` and no other origin. With `pnpm dev:web` the page and the API
-  share an origin, so it applies to `pnpm start:web`, the containers and
-  production.
-
-Effect UI is in public preview and not on npm; see
-[Prerelease notes](#prerelease-notes).
 
 ## Scripts
 
@@ -413,287 +196,106 @@ Effect UI is in public preview and not on npm; see
 | `pnpm build:web`, `pnpm preview:web`  | Builds the web app into `apps/web/dist`, or serves that build, forwarding `/api` to the API           |
 | `pnpm start:web`                      | Serves `apps/web/dist` with the web server and `.env`, as production does                             |
 | `pnpm db:generate --name=<change>`    | Generates a migration in `drizzle/` from schema changes (Drizzle Kit)                                 |
-| `pnpm db:check`                       | Prints Drizzle Kit's migration check; it exits 0 even when the schema differs                         |
 | `pnpm db:verify`                      | Fails when the schema files and the migrations in `drizzle/` differ; part of `pnpm check`             |
 | `pnpm db:migrate`                     | Applies pending migrations with `packages/database/src/migrate.ts`                                    |
 | `pnpm db:studio`                      | Opens Drizzle Studio                                                                                  |
 | `pnpm openapi`                        | Prints the OpenAPI document: `pnpm --silent openapi > openapi.json`                                   |
-| `pnpm fmt`                            | Formats every file with oxfmt                                                                         |
-| `pnpm lint`                           | Lints with oxlint                                                                                     |
+| `pnpm fmt`, `pnpm lint`               | Formats every file with oxfmt, or lints with oxlint                                                   |
 | `pnpm fix`                            | Formats, then applies safe lint fixes                                                                 |
 | `pnpm typecheck`                      | Type-checks both projects with TypeScript's `tsc` and Effect's diagnostics (`scripts/typecheck.ts`)   |
-| `pnpm test`                           | Runs the unit tests                                                                                   |
-| `pnpm test:postgres`                  | Runs the tests that need PostgreSQL                                                                   |
+| `pnpm test`, `pnpm test:postgres`     | Runs the unit tests, or the tests that need PostgreSQL                                                |
 | `pnpm check`                          | Format, lint, type and migration drift checks, unit tests, web build: what CI and the image build run |
 | `pnpm check:static`                   | shellcheck, actionlint and zizmor from pinned Docker images: what CI's `static` job runs              |
 | `pnpm smoke:docker`                   | Smoke-tests a built image against a real PostgreSQL                                                   |
-| `pnpm scan:image [image]`             | Scans a built image with Grype as CI does; the default image is `node-effect-template:local`          |
 
 ## Toolchain
 
-- **TypeScript without a build.** Node 26 strips types when it loads a `.ts`
-  file. That rules out syntax that needs code generation: relative imports end
-  in `.ts`, type-only imports use `import type`, and there are no enums,
-  namespaces, parameter properties or `<T>value` assertions. `tsconfig.json`
-  turns on `erasableSyntaxOnly` and `verbatimModuleSyntax`, so `tsc` reports
-  these constructs, value imports used only as types, and relative imports
-  without an extension. `tsc` accepts a relative import ending in `.js`, though,
-  and Node then fails to load it, so lint rejects one.
-- **Vite+ (`vp`)** is the one CLI for formatting (oxfmt), linting (oxlint) and
-  tests (Vitest 5). `vp check` checks formatting and lint; `vp check --fix`
-  formats, then applies lint fixes. `vite.config.ts` loads the rules from
-  `.oxlintrc.json` and `.oxfmtrc.json`, so editors and the standalone `oxlint`
-  and `oxfmt` binaries apply the same rules. It also defines the `unit` and
-  `postgres` test projects and the pre-commit `staged` command.
-- **Lint** turns on oxlint's correctness category plus explicit rules, and the
-  anti-slop rules in `tools/oxlint/anti-slop`: vendored from Ekze, plus
-  `blank-line-around-multiline-statements` added here. Don't edit them to make
-  code pass. They enforce import order, a trailing export list, a `SAFETY:`
-  comment before every type assertion, blank lines before `return` and around
-  multi-line blocks and statements, no nested ternaries, and no module mocking,
-  among others. [READABILITY.md](./READABILITY.md) says which of its rules lint
-  enforces.
-- **Config-only lint guards** in `.oxlintrc.json` reject `console`,
-  `process.env` (read `AppConfig` outside the browser) and `Effect.run*` (run
-  effects with `NodeRuntime.runMain` in an entry point, or
-  `BrowserRuntime.runMain` in the web app's) in `apps/` and `packages/`. They
-  reject imports of `@node-effect/database` and `effect/sql` in every folder
-  under `apps/*/src/`, tests included; only the composition roots directly in
-  `src/` may import them. Everywhere, they reject non-null assertions (`x!`),
-  `{…} as T` object literal assertions and shadowed names. Tests,
-  `*.postgres.ts`, `*.fixtures.ts` and `postgres.setup.ts` may use `console`,
-  `process.env`, `Effect.run*` and `!`. The `Effect.run*` guard matches the call
-  as written, so `import { runPromise } from "effect/Effect"` slips past it.
-- **Type-aware lint** (`options.typeAware`) runs the rules that need the type
-  checker through `oxlint-tsgolint`, which `vite-plus` pins; the root
-  `devDependencies` repeat it so editors and the standalone `oxlint` find it.
-  They reject floating and misused promises, a `switch` that misses a member of
-  a union, throwing a non-`Error`, an assertion the types already make
-  redundant, an import used only as a type without `type`, and `any` flowing
-  into typed code: parse what `JSON.parse` returns, or assert its type under a
-  `SAFETY:` comment that says what guarantees it. Tests, `*.postgres.ts`,
-  `*.fixtures.ts` and `postgres.setup.ts` may use `any`, which they get from
-  parsing JSON log lines. `String()` may take a `Redacted`, which prints
-  `<redacted>`. `typescript/no-unsafe-type-assertion` stays off, since every
-  assertion already needs a `SAFETY:` comment.
-- **Formatting** follows `.oxfmtrc.json`: width 80, double quotes, semicolons,
-  trailing commas, and Markdown prose wrapped at 80 columns. Import sorting is
-  lint's job, in five groups: `node:` built-ins, packages, `@node-effect/*`,
-  `../`, then `./`.
-- **Type checking** uses the root `tsconfig.json` (strict,
-  `exactOptionalPropertyTypes`, `noUncheckedIndexedAccess`, and unused-code
-  checks). `apps/web/tsconfig.json` extends it for the web app's `src`, which
-  runs in a browser: it has the DOM's types and none of Node's, and the root
-  project leaves that folder out. `pnpm typecheck` checks both projects with
-  TypeScript 7's `tsc` as `@effect/tsgo` builds it, with the Effect language
-  service inside: `scripts/typecheck.ts` picks the build made from the installed
-  `typescript`, and fails when there is none. Type-aware lint reads types
-  through `oxlint-tsgolint`'s own TypeScript build, without Effect's
-  diagnostics; the type check is the authoritative one.
-- **Effect's diagnostics.** The type check also reports mistakes that plain
-  `tsc` passes, such as an Effect that is built but never run, `yield` written
-  for `yield*`, and an Effect returned to a plain Vitest `it`, which passes
-  without running it. Errors and warnings fail it; suggestions are not shown.
-  The `@effect/language-service` plugin in `tsconfig.json` configures them, with
-  `unstableApiUsage` off: Effect 4 marks the HTTP, SQL, CLI, reactivity,
-  testing, Node and browser platform, and Vitest modules the template is built
-  on as unstable. `allowedExperimentalApis` exempts `@effect/ui`, which marks
-  every API experimental; any other experimental API still fails the check. Fix
-  the code where you can; two `Effect.provide` calls in a row, for example,
-  become one, with the layers merged or provided to each other. To accept a
-  finding on one line, put `// @effect-diagnostics-next-line <rule>:off` on the
-  line above, with a comment that says why; an unused directive fails the check.
-  `scripts/typecheck.test.ts` type-checks a fixture with each of the three
-  mistakes above and fails unless each is an error, so a renamed plugin entry or
-  an option that turns them off cannot pass silently. Editors show the same
-  errors (see [Editor](#editor)).
-- **Git hooks.** `pnpm install` runs `prepare`, whose `vp config --no-agent`
-  points Git's `core.hooksPath` at the dispatcher in `.vite-hooks/_`. The hooks
-  themselves are `.vite-hooks/pre-commit` and `.vite-hooks/pre-push`. Before a
-  commit, `vp staged` formats and lints the staged files; before a push, the
-  hook runs the type check and unit tests. `pnpm exec vp hooks disable` turns
-  them off for a clone, and `VP_GIT_HOOKS=0` skips both installing and running
-  them.
+- **No build.** Node strips types when it loads a `.ts` file, so the code uses
+  only erasable TypeScript: relative imports end in `.ts`, type-only imports use
+  `import type`, and there are no enums or namespaces. [CLAUDE.md](./CLAUDE.md)
+  lists these rules and what lint requires.
+- **Vite+ (`vp`)** formats with oxfmt, lints with oxlint and tests with Vitest,
+  reading `.oxfmtrc.json` and `.oxlintrc.json`, so editors apply the same rules.
+  The anti-slop lint rules are vendored in `tools/oxlint/anti-slop`; don't edit
+  them to make code pass.
+- **Type checking** runs TypeScript 7's `tsc` as `@effect/tsgo` builds it, so
+  Effect's diagnostics, such as an Effect that is never run, fail it like type
+  errors. `prepare`, which `pnpm install` runs, puts that `tsc` in place of the
+  `typescript` package's, so editors show the same errors; run `pnpm prepare`
+  after `pnpm install --ignore-scripts`.
+- **Git hooks** format and lint the staged files before a commit, and run the
+  type check and unit tests before a push. `VP_GIT_HOOKS=0` skips them.
+- **Editors.** In Zed, install the `TypeScript Language Server` (`tsgo`) and
+  `oxc` extensions; `.zed/` has debug configurations for the API, the worker,
+  the CLI and the current test file. In VS Code, install the recommended
+  extensions, TypeScript 7 and Oxc.
 
 ## Testing
 
 - **`pnpm test`** runs every `*.test.ts` under `apps/`, `packages/` and
-  `scripts/`. These need no database or network. They use `@effect/vitest`
-  (`it.effect`, and `TestClock` from `effect/testing`) and replace services with
-  layers; module mocking fails lint. API tests check every response against the
-  endpoint contract, and the served OpenAPI document against the one generated
-  from the code. CLI tests run each command as the CLI does, in a fake terminal.
-  Database adapter tests run the real Drizzle queries against a fake PostgreSQL
-  client. The web app's tests run its page on Effect UI's test host, with no
-  browser (see [Web app](#web-app)).
-- **`pnpm test:postgres`** runs every `*.postgres.ts` under `apps/` and
-  `packages/`, one file at a time, against a real PostgreSQL. Each test creates
-  a schema with a random name, applies the migrations in `drizzle/`, and drops
-  the schema afterwards. It needs `DATABASE_URL`, from the environment or
-  `.env`, for a superuser, because the runtime role tests create and drop roles;
-  with the local stack, `docker compose up -d --wait postgresql` is enough. It
-  is not part of `pnpm check`; CI runs it as its own job.
+  `scripts/`, with no database or network. Tests replace services with layers;
+  module mocking fails lint.
+- **`pnpm test:postgres`** runs every `*.postgres.ts`, one file at a time,
+  against the PostgreSQL at `DATABASE_URL`, from the environment or `.env`. Each
+  test works in a schema of its own, which it drops afterwards.
+  `docker compose up -d --wait postgresql` is all it needs. It is not part of
+  `pnpm check`; CI runs it as its own job.
+
+[Testing](./ARCHITECTURE.md#testing) in ARCHITECTURE.md says how each kind of
+test is written.
 
 ## Database schema and migrations
 
 ```sh
 pnpm db:generate --name=describe-change
-pnpm db:verify
 pnpm db:migrate
-pnpm db:studio
 ```
 
-Drizzle Kit generates migrations from the table definitions in every
-`packages/database/src/<feature>/schema.ts` (the `schema` glob in
-`drizzle.config.ts`), so a new feature's table file needs no config change. It
-reads `.env` itself. Commit each generated `drizzle/<timestamp>_<name>/` folder.
-
-`pnpm db:verify`, which `pnpm check` also runs, fails when a schema change has
-no migration, including an index or constraint that no test would notice.
-Drizzle Kit's own `check` reports that only as a warning and exits 0. The
-verification reads files only and needs no database or `DATABASE_URL`.
-
-`pnpm db:migrate`, the Compose `migrate` service and production releases all run
-`packages/database/src/migrate.ts`. It applies pending migrations in one
-transaction and records them in `drizzle.__drizzle_migrations`, the same journal
-Drizzle Kit uses, so either tool skips what the other applied. No application
+Drizzle Kit generates a migration in `drizzle/` from the tables in every
+`packages/database/src/<feature>/schema.ts`; commit it. `pnpm db:verify`, part
+of `pnpm check`, fails when a schema change has no migration. `pnpm db:migrate`,
+the Compose `migrate` service and production releases all run
+`packages/database/src/migrate.ts`, which applies pending migrations in one
+transaction and records them in the journal Drizzle Kit uses. No application
 migrates at startup.
 
-### Database roles
-
-Two PostgreSQL roles share the database. `migrate` connects as the owner,
-`POSTGRES_USER`, which the PostgreSQL image makes a superuser. The API, the
-worker and the CLI in Compose and in production connect as the runtime role,
-`APP_DATABASE_USER`. It may read, insert, update and delete rows in the tables
-of the `public` schema and use their sequences. It is no superuser and belongs
-to no other role, so it cannot create, alter, drop or truncate those tables,
-create schemas or roles, read the migration journal in `drizzle`, read or write
-server files, or run programs on the server with `COPY ... TO PROGRAM`. SQL
-injection therefore reaches the application's rows, not the schema or a shell
-next to the data volume.
-
-The role keeps what PostgreSQL grants every role: it can connect to the
-cluster's other databases, without creating anything there; create temporary
-tables and functions, which last as long as its session; create large objects;
-call functions open to everyone; and change its own password and session
-defaults. Every `migrate` run sets the password and resets those defaults.
-
-After applying the migrations, every `migrate` run creates the runtime role or
-updates it (`packages/database/src/runtime-role.ts`): it sets its attributes and
-its password from `APP_DATABASE_PASSWORD`, so changing the password and running
-`migrate` again rotates it, clears settings stored for the role, and grants it
-access to every table in `public`, including tables the owner creates later. The
-password reaches PostgreSQL only as a salted SCRAM-SHA-256 hash. A table in
-another schema needs its own grants, in the migration that creates it.
-
-`APP_DATABASE_USER` is lowercase letters, digits and `_`, does not start with a
-digit, has at most 63 characters, and is not `public`, `none` or a name starting
-with `pg_`. Name a role no other client uses: before it changes anything,
-`migrate` fails when the name is the owner or an existing role that is a
-superuser, belongs to another role, or owns database objects. Renaming the role
-later leaves the old one able to log in with its old grants; once the release
-with the new name serves, remove it as the owner with
-`REASSIGN OWNED BY <old> TO CURRENT_USER; DROP OWNED BY <old>; DROP ROLE <old>;`.
-
-## Local container stack
-
-The default Compose setup runs only PostgreSQL, published on
-`127.0.0.1:${POSTGRES_PORT:-5432}` by `docker-compose.override.yml` for native
-commands. For the complete stack:
+## Containers
 
 ```sh
 docker compose --profile app up -d --build --wait
 docker compose logs -f api web worker
+docker compose run --rm cli users list
 ```
 
-The worker logs its passes at Debug; set `LOG_LEVEL=Debug` in `.env`, or prefix
-the `up` command with it, to see them.
+Plain `docker compose up` starts only PostgreSQL, on
+`127.0.0.1:${POSTGRES_PORT:-5432}`. The `app` profile builds the image, runs
+`migrate`, then starts the API, the web server and the worker on the loopback
+ports `API_PORT` and `WEB_PORT`. The `tools` profile adds `worker-once` and
+`cli`; add `-T` to `run` to keep the CLI's standard error off standard output.
+Containers have a read-only root filesystem and a 16 MB `/tmp`, so code that
+writes files must use `/tmp` or a volume. `docker compose down --volumes`
+deletes the data.
 
-The CLI belongs to the `tools` profile and runs in a container of its own for
-each command, after `migrate`: `docker compose run --rm cli users list`. Run
-from a terminal, the container gets a terminal of its own, which carries the
-CLI's standard error on standard output too: `2>/dev/null` then hides none of
-its messages or log lines. Add `-T` to keep the two apart. A pipe or a redirect
-of standard output gets no terminal, so
-`docker compose run --rm cli users list | jq` needs no `-T`.
-
-The image build runs `pnpm check`. Compose waits for PostgreSQL, runs `migrate`,
-then starts the API, the web server and the worker. `migrate` gets a database
-URL built from `POSTGRES_USER`, `POSTGRES_PASSWORD` and `POSTGRES_DB`, and the
-API, the worker and the CLI one built from `APP_DATABASE_USER`,
-`APP_DATABASE_PASSWORD` and `POSTGRES_DB`, so use URL-safe credentials. The API
-is published on `127.0.0.1:${API_PORT:-8000}`; do not run the native and
-container APIs on the same port. The web server is published on
-`127.0.0.1:${WEB_PORT:-8080}`, gets no database URL, and hands the page
-`PUBLIC_API_URL`. Rebuild with the same command after changes. To apply new
-migrations through the image, rebuild it and run
-`docker compose run --rm migrate`.
-
-Every container has a read-only root filesystem, no Linux capabilities and
-`no-new-privileges`. The application containers can write only to a 16 MB `/tmp`
-and run at most 128 processes and threads. PostgreSQL starts as the image's
-`postgres` user and writes only to its volume, `/var/run/postgresql` and `/tmp`.
-Code that writes files must use `/tmp` or a volume.
-
-Database data survives container recreation and `docker compose down`; adding
-`--volumes` deletes it.
-
-### Docker image
-
-The `Dockerfile` builds one image for the API (its default command), the web
-server, the worker, the one-shot worker, the CLI and migrations:
-
-- A `check` stage installs every dependency and runs `pnpm check`. The runtime
-  stage depends on it, so code that fails the checks never becomes an image. It
-  also takes the web app that `pnpm check` builds from that stage.
-- The runtime stage installs production dependencies only and runs as the
-  image's non-root `node` user. The build fails if the base image's Node version
-  differs from `devEngines.runtime`.
-- The runtime stage deletes npm and npx, which nothing in it runs. npm's bundled
-  dependencies are where scanners find most of the base image's fixable
-  vulnerabilities. The base layers still hold the files, so the image is no
-  smaller.
-- `node` is PID 1 (`CMD ["node", "apps/api/src/main.ts"]`), so it receives stop
-  signals directly. Never start a container through `pnpm`, which does not pass
-  signals on to Node.
-- The image also carries `deploy/vps` as `/app/deploy/vps`, from which the
-  server's release script installs `compose.yml` and `bin/`. The `check` stage
-  leaves `deploy/` out, so a deployment-only change does not rerun the checks.
-
-### Smoke test
+The `Dockerfile` builds one image for every process. Its `check` stage runs
+`pnpm check`, so code that fails the checks never becomes an image, and the
+runtime stage runs `node` as PID 1 as a non-root user. Never start a container
+through `pnpm`, which does not pass signals on to Node.
 
 ```sh
 docker build -t node-effect-template:local .
 pnpm smoke:docker
 ```
 
-`scripts/smoke-docker.sh` starts the image in an isolated Compose project with a
-fresh database. It checks liveness and readiness, runs `scripts/smoke-api.ts`
-inside the API container (every endpoint, error status and the OpenAPI and docs
-pages), runs `worker-once`, checks that the CLI's `users list` prints the user
-`smoke-api.ts` created, and runs `migrate` again. It checks that the web server
-hands the page `PUBLIC_API_URL`, serves `index.html` with its security headers
-for a page of the app and caches a hashed asset, has no database URL, and that
-the API allows `WEB_ORIGIN` with credentials. It checks that a request's access
-line has its `cf-ray` and a trace ID but not its query string, and that neither
-passing health probes nor Effect's own HTTP logger's lines appear. It checks
-that the worker has completed a pass without restarting and that the API and
-worker are connected as the runtime role, not a superuser, then stops PostgreSQL
-to check that liveness stays up, readiness returns 503 and is logged at Error,
-and the worker restarts. Finally it restores the database and checks that the
-data and migration history survived and that the worker completes a pass again.
-It runs the stack with `LOG_LEVEL=Debug`, because it reads the worker's line for
-each pass. It removes only its own containers and volume.
+The smoke test runs the image in a Compose project of its own, with a fresh
+database, and checks every endpoint (`scripts/smoke-api.ts`), the web server and
+CORS, both worker modes, the CLI and a second `migrate`. `smoke-api.ts` creates
+a user and expects to find it alone, so never run it against production.
 
-`scripts/smoke-api.ts` creates `ada@example.com` and expects to find her alone,
-so run it only against a freshly migrated database, never production.
+## CI and deployment
 
-## Continuous integration
-
-[`.github/workflows/ci.yml`](./.github/workflows/ci.yml) runs on pull requests,
-cancelling superseded runs. On `main` it runs once per push, as the first stage
-of the Release workflow, which calls it as a reusable workflow, so every job
-below also gates releases. It has four jobs:
+[`ci.yml`](./.github/workflows/ci.yml) runs on pull requests, and on every push
+to `main` as the first stage of
+[`release.yml`](./.github/workflows/release.yml):
 
 | Job        | What it runs                                                                   |
 | ---------- | ------------------------------------------------------------------------------ |
@@ -702,339 +304,107 @@ below also gates releases. It has four jobs:
 | `smoke`    | Builds the image (which runs `pnpm check` again), the smoke test, a Grype scan |
 | `postgres` | `pnpm test:postgres` against a PostgreSQL service container                    |
 
-Every action is pinned to a commit SHA. Protect `main` with a ruleset that
-requires the `check`, `static`, `smoke` and `postgres` checks; the
-[VPS guide](./deploy/vps/README.md#7-github) has the settings. If you delete
-`release.yml`, add `push: { branches: [main] }` to `ci.yml`'s triggers so `main`
-keeps its CI.
+Protect `main` with a ruleset that requires the four checks; the
+[VPS guide](./deploy/vps/README.md#7-github) has the settings. Every action is
+pinned to a commit SHA. The Grype scan fails on High and Critical
+vulnerabilities that have a fix, so a newly published one can fail an unrelated
+pull request: fix it first (see
+[Updating dependencies](#updating-dependencies)), or accept it with a dated rule
+in [`.grype.yaml`](./.grype.yaml) only when it cannot affect the image.
 
-### Static checks
+Production is one x86-64 Linux VPS running [`deploy/vps/`](./deploy/vps/), with
+Cloudflare Tunnel as its only ingress. Once the repository variable
+`PRODUCTION_HOST` is set, the Release workflow pushes each image that passes CI
+to GitHub Container Registry and runs `bin/release` on the server, which
+migrates, restarts the services, and restores the previous release when a check
+fails. If you deploy another way, delete `release.yml` and add
+`push: { branches: [main] }` to `ci.yml`'s triggers.
 
-`pnpm check:static` runs [`scripts/check-static.sh`](./scripts/check-static.sh),
-the same script as CI's `static` job. Its three tools run from Docker images
-pinned by digest, so it needs Docker and is not part of `pnpm check`, which the
-image build also runs.
+## Dependencies
 
-- **shellcheck** checks every shell script: each tracked or new, unignored file
-  that ends in `.sh` or starts with a sh or bash shebang, and the Git hooks in
-  `.vite-hooks`, which a `# shellcheck shell=sh` directive marks.
-- **actionlint** checks the workflows, and the scripts in their `run:` steps
-  with the shellcheck in its image. It ignores one error, the `queue` key in
-  `release.yml` (see [Caveats](#caveats)).
-- **zizmor** audits the workflows for security problems. With `GH_TOKEN` set, it
-  also runs its online audits (impostor commits, known vulnerable actions), as
-  CI does with the job's read-only token; without it, only the offline audits
-  run. Fix a finding, or accept it with an inline
-  `# zizmor: ignore[<audit>] <reason>` comment and the full reason above it, as
-  `release.yml` does for its call of `ci.yml`.
-
-### Image scan
-
-After the smoke test, the `smoke` job scans the image with Grype through
-`anchore/scan-action`, which installs the Grype version that `grype-version`
-pins. The scan fails on High and Critical vulnerabilities that have a fix, and
-its log lists every fixable one. [`scan.yml`](./.github/workflows/scan.yml) runs
-the same scan every Monday, and on manual dispatch, on an image it builds from
-`main`, so a vulnerability published after the last merge does not wait for the
-next pull request. In a public repository GitHub disables a scheduled workflow
-after 60 days without activity; enable it again on the Actions tab.
-
-A newly published vulnerability can fail an unrelated pull request. Fix it
-first: update the dependency, or re-pin the `Dockerfile`'s base image to its
-tag's current digest. Accept a finding only when it cannot affect the image,
-with an `ignore` rule in [`.grype.yaml`](./.grype.yaml) that names the
-vulnerability, the package version and a dated reason; the file has an example.
-
-To reproduce the scan on a local build, run `pnpm scan:image` after
-`docker build -t node-effect-template:local .`, or pass another image's name.
-[`scripts/scan-image.sh`](./scripts/scan-image.sh) runs the Grype version that
-`grype-version` pins, from an image pinned by digest, with the same settings.
-Grype reads a saved copy of the image, not the Docker socket, and downloads the
-current vulnerability database on each run.
-
-## Deployment
-
-Production is one x86-64 Linux VPS running the Docker Compose project in
-[`deploy/vps/`](./deploy/vps/). Cloudflare Tunnel is the only ingress, and
-nightly encrypted backups go to S3-compatible storage with restic. A weekly
-check restores the latest backup, and the backup, that check and a check of the
-host and services every 5 minutes each report to a dead man's switch. There is
-one environment; local development and CI are the checks before production.
-
-Every push to `main` starts
-[the Release workflow](./.github/workflows/release.yml), which also runs on
-manual dispatch. It runs the whole CI first, including the PostgreSQL tests. Its
-`publish` job then builds the image without the Actions build cache, which any
-job on `main` can write to, smoke-tests it, labels it with the commit and pushes
-it to GitHub Container Registry tagged with the commit SHA. Its `deploy` job,
-the only one that holds the server's SSH key, sends the SHA and the pushed
-image's digest to the server, whose `bin/release` takes everything else from
-that image. The release script pulls the image by digest and checks its commit
-label, migrates once, restarts the API, web server, worker and tunnel, and
-checks that the API is ready, the tunnel is connected and the worker and tunnel
-stay up. When a check fails, it restores the previous release on its own and
-fails. See [the VPS guide](./deploy/vps/README.md) for server setup, secrets,
-rollback, backups, the weekly restore check and alerting.
-
-The `publish` and `deploy` jobs run only when the repository variable
-`PRODUCTION_HOST` is set, so until the server exists, pushes to `main` run CI
-only. If you deploy another way, delete `release.yml` and give `ci.yml` its push
-trigger back (see above).
-
-## Editor
-
-Editors type-check with the project's own TypeScript, as the Effect build that
-`pnpm typecheck` runs, so they show the errors the check reports, Effect's
-diagnostics included, and no others. `prepare`, which `pnpm install` runs, has
-`effect-tsgo patch` put that build in place of the installed `typescript`
-package's `tsc`, keeping the original as `tsc.original`. When `@effect/tsgo` has
-no build for the installed TypeScript, as after updating only one of the two,
-the patch fails `pnpm install` and lists the versions it supports. pnpm skips
-`prepare` when nothing changed, so in a clone installed before this setup, or
-after `pnpm install --ignore-scripts`, run `pnpm prepare` once; the toolchain
-test fails until you do.
-
-- **Zed:** install the `TypeScript Language Server` (`tsgo`) and `oxc`
-  extensions; project settings cannot install extensions. `.zed/settings.json`
-  runs `node_modules/.bin/tsc --lsp --stdio` as the tsgo extension's server in
-  place of vtsls, and Zed asks you to trust the project before it starts a
-  server from it. The oxlint language server fixes as you type and oxfmt formats
-  on save. `.zed/debug.json` has debug configurations for the API, the worker,
-  the CLI, whose `args` name the command, and the current Vitest file. All four
-  use the pinned Node in `node_modules/.bin/node`; the API, worker and CLI load
-  `.env`.
-- **VS Code:** install the recommended extensions, TypeScript 7 and Oxc.
-  `.vscode/settings.json` points TypeScript 7 at `node_modules/typescript`, as
-  `effect-tsgo setup --vscode` does, and formats with oxfmt and then applies
-  oxlint's safe fixes on save.
-
-## Exact dependency policy
-
-Every version is exact; there are no ranges. Renovate keeps them current, except
-`@effect/ui` (see [Prerelease notes](#prerelease-notes)), so this README names
-no exact versions; read them where they are pinned:
+Every version is exact; there are no ranges. They change only when you update
+them, and this README names none; read them where they are pinned:
 
 | File                                                     | Pins                                                                                                                        |
 | -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
 | `package.json`                                           | Node (`devEngines.runtime`), pnpm (`packageManager`, `devEngines.packageManager`) and the root `devDependencies`            |
 | `pnpm-workspace.yaml`                                    | The `catalog` of dependencies the workspace packages share, such as Effect and Drizzle, and the Vite and Vitest `overrides` |
-| `apps/web/package.json`                                  | `@effect/ui` by the commit of the snapshot build in `apps/web/vendor` (see [Prerelease notes](#prerelease-notes))           |
+| `apps/web/package.json`                                  | `@effect/ui` by the commit of the build in `apps/web/vendor`                                                                |
 | `Dockerfile`                                             | The Node base image by digest, the pnpm it installs, and the Dockerfile syntax image                                        |
 | `docker-compose.yml`, `deploy/vps/compose.yml`, `ci.yml` | PostgreSQL by digest, and in `deploy/vps/compose.yml` `cloudflared`                                                         |
-| `scripts/check-static.sh`, `scripts/scan-image.sh`       | The shellcheck, actionlint, zizmor and Grype images by digest                                                               |
-| `.github/workflows/*.yml`                                | Every action by commit SHA, and in `ci.yml` and `scan.yml` the Grype version (`grype-version`)                              |
+| `scripts/check-static.sh`                                | The shellcheck, actionlint and zizmor images by digest                                                                      |
+| `.github/workflows/*.yml`                                | Every action by commit SHA, and in `ci.yml` the Grype version (`grype-version`)                                             |
 
-Dependencies shared by workspace packages are declared once in the `catalog` and
-referenced as `catalog:`; workspace packages depend on each other with
-`workspace:*`. The Effect packages in the catalog share one version, as do
-Drizzle ORM and Kit. The lockfile is committed, so indirect resolution is
-reproducible.
+Workspace packages share dependencies through the `catalog` (`catalog:`) and
+depend on each other with `workspace:*`; the lockfile is committed. pnpm 12 does
+not resolve a version published less than a day ago unless you name it exactly.
+With `trustPolicy: no-downgrade` it also refuses a version published with weaker
+evidence than an earlier one of the same package, such as without the provenance
+its earlier releases had, which is how a release from a stolen npm token looks.
+List a version you have checked in `trustPolicyExclude`.
 
-pnpm 12 does not resolve a version published less than a day ago unless you name
-it exactly. With `trustPolicy: no-downgrade` in `pnpm-workspace.yaml`, it also
-refuses a version published with weaker evidence than an earlier version of the
-same package, such as without the provenance or trusted publishing its earlier
-releases had, which is how a release from a stolen npm token looks. If you have
-checked such a version and trust it, list it in `trustPolicyExclude`.
+### Updating dependencies
 
-### Dependency updates
+No bot updates the pins; update them by hand, and let `pnpm check` and CI catch
+a mistake.
 
-[Renovate](https://docs.renovatebot.com/), configured in
-[`renovate.json5`](./renovate.json5), opens a pull request for every pin above
-except `@effect/ui`, and for the lockfile once a week. Install the
-[Renovate GitHub App](https://github.com/apps/renovate) on the repository; this
-is a manual step for its owner, and it needs Issues turned on for the Dependency
-Dashboard. Because the configuration already exists, Renovate skips its
-onboarding pull request.
+- **npm packages.** `pnpm outdated -r` lists what is behind, the `catalog`
+  included. Change the version where it is pinned, then run `pnpm install`.
+  Update each of these sets together: `effect` and `@effect/*`; `drizzle-orm`
+  and `drizzle-kit`; `typescript` and `@effect/tsgo`; `tailwindcss`,
+  `@tailwindcss/vite` and `tailwind-merge`; and `vite-plus` with the oxlint,
+  oxfmt, `@oxlint/plugins`, `oxlint-tsgolint`, Vitest and Vite versions it pins.
+- **Node and pnpm.** Update `devEngines.runtime` with the `Dockerfile`'s
+  `NODE_IMAGE`, and `packageManager` and `devEngines.packageManager` with the
+  `Dockerfile`'s `npm install --global pnpm@…`.
+- **Images and actions.** Re-pin an image to its new tag and that tag's digest,
+  which `docker buildx imagetools inspect <image>:<tag>` prints, in every file
+  that names it. Re-pin an action to the commit of its new release, with the
+  version in the comment after it. A PostgreSQL major version needs a dump and
+  restore of the production database; plan it by hand (see the
+  [VPS guide](./deploy/vps/README.md)).
+- **Vulnerabilities.** When the image scan fails, re-pin the base image to its
+  tag's current digest or a newer Node release. When that does not ship the fix
+  yet, the `Dockerfile`'s runtime stage upgrades the Debian packages it names;
+  drop one from that list once the base image ships its fix.
 
-- **Dependency Dashboard.** An issue that Renovate keeps current: every
-  dependency it found, the updates it is waiting for, and checkboxes that open
-  or rebase a pull request on demand.
-- **Three days.** Renovate proposes a release once it is three days old, so a
-  broken or hijacked release has time to be reported and pulled. Where it cannot
-  read a release date, it holds the update under "Pending Status Checks" on the
-  dashboard until you check the date and tick it: zizmor, because GHCR publishes
-  no dates, and `postgres` and `cloudflared`, whose Docker Hub tag lists are too
-  long to read without signing in
-  ([renovatebot/renovate#46925](https://github.com/renovatebot/renovate/issues/46925)).
-  Renovate offers that tick only when every update in a pull request is held,
-  and otherwise leaves the held one out, so each of these images has a group of
-  its own. A ticked update's pull request keeps a pending
-  `renovate/stability-days` status, which is not a required check.
-- **Images that follow a pin.** The `Dockerfile`'s `node` image and the Grype
-  image in `scripts/scan-image.sh` have no dates either, but repeat a dated
-  version: `devEngines.runtime`, which nodejs.org dates, and `grype-version`,
-  which its GitHub release dates. Their version updates wait for that pin's
-  three days, and the pull request opens only once it updates every place. Until
-  then the dashboard lists it under "Group Size Not Met"; a tick there opens it
-  early, failing the toolchain test until the rest arrives. A new digest of the
-  same `node` tag, a rebuilt base image, waits for a tick like `postgres`.
-- **What the three days do not cover:**
-  - **Actions.** An action's release date is its tag's or commit's, which
-    whoever pushes the tag sets, or its GitHub Release's when that is later.
-    Before merging an action update, check that the version has a GitHub Release
-    and when it was published; the pull request reminds you.
-  - **Moved action tags.** An update that keeps an action's version but moves it
-    to another commit means its tag was moved, as in a hijacked release, and
-    Renovate would date it by the original release. It waits under "Pending
-    Approval" on the dashboard instead, each in a pull request of its own;
-    approve it only once you have confirmed the maintainers moved the tag.
-  - **The weekly lockfile pull request.** pnpm re-resolves indirect dependencies
-    for it with its own minimum release age of one day (see above).
-  - **`@effect/ui`.** Renovate skips the vendored tarball, and pnpm's minimum
-    release age and `trustPolicy` need registry metadata, which a tarball does
-    not have. Update it by hand, to a `main` commit at least three days old (see
-    [Updating Effect UI](#updating-effect-ui)).
-  - **Security fixes.** With Dependabot alerts on, Renovate opens a pull request
-    for a vulnerable dependency's fix at once, without the wait.
-- **One pull request per group,** and nothing merges by itself; every pull
-  request runs CI.
+[`scripts/toolchain.test.ts`](./scripts/toolchain.test.ts) fails `pnpm check`
+when a pin repeated in several places differs, or when the type check's `tsc` is
+not the one `@effect/tsgo` builds from the pinned `typescript`. Update
+TypeScript only with an `@effect/tsgo` release that ships a build for it.
 
-| Group              | What it updates                                                                                                    |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------ |
-| Effect             | `effect` and `@effect/*` in the catalog                                                                            |
-| Drizzle            | `drizzle-orm` and `drizzle-kit`, without Drizzle's branch builds                                                   |
-| Vite+ toolchain    | `vite-plus`, `oxlint`, `oxfmt`, `@oxlint/plugins` and `vitest`, and the Vite and Vitest overrides, majors included |
-| TypeScript         | `typescript` and `@effect/tsgo`, without TypeScript's nightly builds, majors included                              |
-| Tailwind           | `tailwindcss`, `@tailwindcss/vite` and `tailwind-merge` in the web app, majors included                            |
-| Node               | `devEngines.runtime` and the `Dockerfile`'s base image; the workflows read Node from `package.json`                |
-| pnpm               | `packageManager`, `devEngines.packageManager` and the `Dockerfile`'s `npm install --global pnpm@…`                 |
-| PostgreSQL         | Minor versions and digests in `ci.yml` and both Compose files                                                      |
-| cloudflared        | `deploy/vps/compose.yml`                                                                                           |
-| GitHub Actions     | Every action in the workflows, except moved tags                                                                   |
-| Static check tools | The shellcheck and actionlint images in `scripts/check-static.sh`                                                  |
-| zizmor             | The zizmor image in `scripts/check-static.sh`                                                                      |
-| Grype              | `grype-version` in `ci.yml` and `scan.yml`, and the image in `scripts/scan-image.sh`                               |
+### Prerelease notes
 
-Anything else, such as `@types/node`, `pg` or the Dockerfile syntax image, gets
-a pull request of its own. PostgreSQL major versions are left out: a new major
-needs a dump and restore of the production database, so plan it by hand (see the
-[VPS guide](./deploy/vps/README.md)).
-
-[`scripts/toolchain.test.ts`](./scripts/toolchain.test.ts), part of
-`pnpm check`, fails a pull request that updates only some places of a pin that
-appears in several: Node in `devEngines.runtime` and the `Dockerfile`; pnpm in
-`packageManager`, `devEngines.packageManager` and the `Dockerfile`; each Docker
-image in every file that names it; the scan in `ci.yml` and `scan.yml`, and its
-Grype version in `scripts/scan-image.sh`; and the oxlint, oxfmt,
-`@oxlint/plugins`, `oxlint-tsgolint`, Vitest and Vite versions `vite-plus` pins.
-oxc and Vitest often release before Vite+ pins the release, so the Vite+ group
-can fail that test until Renovate adds the `vite-plus` release that pins them;
-wait for it. It also runs the type check's `tsc` and fails unless it is the one
-`@effect/tsgo` builds from the pinned `typescript`, at the pinned
-`@effect/tsgo`. Each `@effect/tsgo` release ships builds for specific TypeScript
-releases, so a TypeScript update fails `pnpm check` at the type check, before
-the tests run, until the TypeScript group also carries an `@effect/tsgo`
-release, three days old, that ships it. The type check then prints "No packaged
-Effect TypeScript executable matches installed TypeScript …" and what to do.
-
-Renovate does not manage the image built from this repository
-(`node-effect-template:local` and the commit-tagged release images), the
-`ubuntu-latest` runners, the Grype vulnerability database (each scan downloads
-the current one), the Debian packages inside the base images, which arrive with
-a new base image digest, or `@effect/ui`, a tarball in the repository (see
-[Prerelease notes](#prerelease-notes)).
-
-## Prerelease notes
-
-- **Effect UI** is in public preview and not on npm.
-  [pkg.pr.new](https://pkg.pr.new/) hosts builds of the commits on Effect UI's
-  `main` and its pull requests. It documents no retention, and its code can
-  delete a build six months after upload, or once nobody has downloaded it for a
-  month. So the repository keeps the build of one `main` commit as
-  `apps/web/vendor/effect-ui-<short-sha>.tgz`, which `apps/web/package.json`
-  installs with a `file:` specifier: installs, CI and image builds never reach
-  pkg.pr.new. The image's `check` stage copies the tarball before its install,
-  and the runtime image leaves it out. Its APIs can change from one commit to
-  the next. It requires `effect` at the version its manifest names, which the
-  Effect group in the catalog has to meet. See
-  [Updating Effect UI](#updating-effect-ui).
-- **Drizzle 1.0** is a release candidate. From rc.5 on it works with stable
-  Effect 4 (`Schema.TaggedError`, `effect/sql`), so no patch is needed.
-  `migrate.ts` uses its Effect migrator, `drizzle-orm/effect-postgres/migrator`.
-- **TypeScript 7**, the Go-native compiler, is pinned to a prerelease. Drizzle's
-  declaration files do not type-check under it, so `skipLibCheck` must stay on.
-- **`@effect/tsgo`**, which runs the type check, is a 0.x third-party build of
-  TypeScript 7's compiler, patched with the Effect language service, and is
-  released several times a week. Its package for your platform is roughly 200 MB
-  unpacked, and grows with the TypeScript builds each release ships. The image
-  build's check stage and CI's `check` and `postgres` jobs install it too; the
-  runtime image does not contain it.
+- **Effect UI** is in public preview and not on npm. `apps/web/vendor` keeps the
+  build of one commit, which `apps/web/package.json` installs from the file; its
+  APIs can change from one commit to the next.
+  [apps/web/vendor/README.md](./apps/web/vendor/README.md) says how to update
+  it.
+- **Drizzle 1.0** is a release candidate. `migrate.ts` uses its Effect migrator,
+  `drizzle-orm/effect-postgres/migrator`.
+- **TypeScript 7** is a prerelease. Drizzle's declaration files do not
+  type-check under it, so `skipLibCheck` must stay on.
+- **`@effect/tsgo`**, which runs the type check, is a 0.x build of TypeScript
+  7's compiler with the Effect language service, released several times a week.
+  Its package is roughly 200 MB unpacked; the runtime image does not contain it.
 - **Vite+** bundles Vitest. The `overrides` in `pnpm-workspace.yaml` keep one
-  Vite (`vite-plus-core`) and one Vitest, so `vp test` and `@effect/vitest`
-  share a runner. `scripts/toolchain.test.ts` fails when they, or the root
-  oxlint, oxfmt and `@oxlint/plugins`, differ from what the installed
-  `vite-plus` pins.
+  Vite and one Vitest, so `vp test` and `@effect/vitest` share a runner.
 - **`@effect/platform-node`** declares `redis` as a required peer, although only
   its Redis module uses it; `packageExtensions` marks it optional.
 
-### Updating Effect UI
-
-Renovate leaves `@effect/ui` alone, so update it by hand when the web app needs
-a newer Effect UI. Each update adds about 1.4 MB to the repository's history.
-
-1. Pick a commit on Effect UI's `main` that is at least three days old and has a
-   build. The [builds page](https://pkg.pr.new/~/Effect-TS/ui) lists pull
-   request builds too, so check the commit in a clone of
-   [Effect-TS/ui](https://github.com/Effect-TS/ui):
-   `git merge-base --is-ancestor <full-sha> origin/main` succeeds only for a
-   commit on `main`, and `git log -1 --format=%cI <full-sha>` prints its date. A
-   commit pushed just before another may have no build, and running its workflow
-   again replaces the build, so
-   `curl -fsSI https://pkg.pr.new/Effect-TS/ui/@effect/ui@<full-sha>` has to
-   succeed and show a `last-modified` at least three days old too.
-2. Download the build by the full SHA, which pkg.pr.new never reads as a branch
-   name, into a file named by the short SHA:
-
-   ```sh
-   curl -fsSL -o apps/web/vendor/effect-ui-<short-sha>.tgz \
-     https://pkg.pr.new/Effect-TS/ui/@effect/ui@<full-sha>
-   ```
-
-3. Extract the old and the new tarball into separate folders outside the
-   repository, and diff the whole package. Both unpack to `package/`, and files
-   left in the working tree fail `pnpm check`.
-
-   ```sh
-   old=$(mktemp -d) new=$(mktemp -d)
-   tar -xzf apps/web/vendor/effect-ui-<old-short-sha>.tgz -C "$old"
-   tar -xzf apps/web/vendor/effect-ui-<short-sha>.tgz -C "$new"
-   git diff --no-index --stat "$old/package" "$new/package"
-   git diff --no-index "$old/package" "$new/package"
-   ```
-
-   `dist/` is the JavaScript the web app runs, and `src/` its TypeScript source,
-   to which the build adds JSDoc, so neither matches the commit's files exactly.
-   Check that `package.json` adds no install scripts and that its `effect` peer
-   range still allows the catalog's version.
-
-4. Point `@effect/ui` in `apps/web/package.json` at the new file, delete the old
-   one with `git rm`, then run `pnpm install` and `pnpm check`.
-
-The lockfile holds the tarball's integrity hash. A frozen install, as in CI and
-the image build, fails when the file changes without the lockfile, but a plain
-`pnpm install` records the new hash, so reject a pull request that changes the
-hash without renaming the file. While pkg.pr.new still has the build, a reviewer
-can confirm the file is that commit's build:
-`curl -fsSL <the URL> | cmp - <the file>` prints nothing.
-
 ## Caveats
 
-- npm and npx refuse to run inside the repository (`EBADDEVENGINES`), because
-  `devEngines` names pnpm. Use `pnpm exec` and `pnpm dlx`.
-- A bare `node` in your shell is whatever is on your `PATH`, not the pinned
-  version. Use `pnpm exec node` or a `pnpm` script.
-- Signalling a `pnpm` process does not stop the Node process it started. Ctrl+C
-  in a terminal signals both; process managers and containers must run `node`
-  directly.
-- `pnpm install` prints "Agent skills awaiting approval: drizzle-kit". It is a
-  pnpm 12 notice; `pnpm approve` reviews it, and nothing else depends on it.
-- Spans hold unredacted causes and full URLs. Read [Logs](#logs) before adding a
-  trace exporter or an `ErrorReporter`.
-- A failed migration logs its safe diagnostics, such as the SQLSTATE code
-  (`42P07`), but not PostgreSQL's message, which can contain stored values. Look
-  up the code, or run the migration's SQL by hand against a local database.
-- As of 1.7.12, `actionlint` reports the `queue` key under `concurrency` in
-  `release.yml` as unknown. GitHub accepts it, so `scripts/check-static.sh`
-  ignores that error; remove the ignore once actionlint knows the key, for
-  example when reviewing Renovate's update of it.
+- npm and npx refuse to run in the repository, because `devEngines` names pnpm,
+  and a bare `node` is whatever is on your `PATH`: use `pnpm exec` and
+  `pnpm dlx`. Signalling a `pnpm` process does not stop the Node process it
+  started, so process managers and containers must run `node` directly.
+- `pnpm install` prints "Agent skills awaiting approval: drizzle-kit", a pnpm 12
+  notice that nothing depends on.
+- Effect's spans hold raw causes, with SQL and stored values, and each request's
+  full URL, user agent and client address. Before adding a trace exporter or an
+  `ErrorReporter`, reduce persistence failures with `redactPersistenceFailures`,
+  and drop or redact those attributes.
+- A failed migration logs its SQLSTATE code, not PostgreSQL's message, which can
+  contain stored values; run its SQL against a local database to see more.
+- actionlint 1.7.12 reports the `queue` key in `release.yml` as unknown, though
+  GitHub accepts it, so `scripts/check-static.sh` ignores that error.

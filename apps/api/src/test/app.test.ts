@@ -33,7 +33,6 @@ const dyingRequest = () => get("/users/d5b9d3de-fda5-4a78-b8a5-2f3b60634d95");
 const documentedOperations = [
   { method: "get", path: "/health/live", success: 200, errors: [] },
   { method: "get", path: "/health/ready", success: 200, errors: [503] },
-  { method: "get", path: "/health", success: 200, errors: [503] },
   { method: "get", path: "/users", success: 200, errors: [400, 500] },
   {
     method: "get",
@@ -75,15 +74,13 @@ describe("API composition", () => {
       assert.strictEqual(live.status, 200);
       assert.deepStrictEqual(await live.json(), { status: "ok" });
 
-      for (const path of ["/health/ready", "/health"]) {
-        const response = await handler(get(path));
-        assert.strictEqual(response.status, 200);
+      const ready = await handler(get("/health/ready"));
+      assert.strictEqual(ready.status, 200);
 
-        assert.deepStrictEqual(await response.json(), {
-          status: "ok",
-          database: "ok",
-        });
-      }
+      assert.deepStrictEqual(await ready.json(), {
+        status: "ok",
+        database: "ok",
+      });
 
       const users = await handler(get("/users"));
       assert.strictEqual(users.status, 200);

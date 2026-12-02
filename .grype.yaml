@@ -1,5 +1,5 @@
-# Grype configuration for the image scan in ci.yml's smoke job and in scan.yml,
-# which fail on High and Critical vulnerabilities that have a fix.
+# Grype configuration for the image scan in ci.yml's smoke job, which fails on
+# High and Critical vulnerabilities that have a fix.
 #
 # Fix a finding before accepting it: update the dependency, or re-pin the base
 # image to its tag's current digest. Accept one only when it cannot affect this

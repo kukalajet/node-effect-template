@@ -167,7 +167,7 @@ packages/
   config/
     index.ts
     src/app-config.ts             # AppConfig, read by the API, the worker and the CLI
-    src/runtime-role-config.ts    # the runtime role's name and password, read by migrate only
+    src/web-config.ts             # the web server's settings, and the API's WEB_ORIGIN
     src/logging.ts                # LoggingLive: JSON lines with trace ids, at LOG_LEVEL; StderrLoggingLive, for the CLI
   database/
     index.ts
@@ -176,14 +176,13 @@ packages/
     src/error-diagnostics.ts      # safe diagnostics from database causes
     src/database-call.ts          # databaseCalls, repositoryCalls: bounded calls that fail as a persistence failure
     src/migrate.ts                # migration entry point
-    src/runtime-role.ts           # the role the API, the worker and the CLI connect as, which migrate provisions
     src/users/schema.ts           # Drizzle table and row schemas
     src/users/user-repository-live.ts
     src/test/                     # fake PgClient, migrated-database fixtures
     src/users/test/
 
 drizzle/                          # generated migrations, committed
-scripts/                          # init, OpenAPI export, type check, smoke, scan, static and toolchain checks
+scripts/                          # init, OpenAPI export, type check, smoke, static and toolchain checks
 deploy/vps/                       # production Compose project and scripts
 tools/oxlint/anti-slop/           # vendored lint rules
 ```
@@ -454,22 +453,14 @@ their service. Keep each reporter paired with `runMain`'s
 `disableErrorReporting: true`, which prevents the runtime from also logging the
 raw cause, as text outside `LoggingLive` (the CLI's `StderrLoggingLive`). The
 CLI also gives `runMain` its `cliTeardown`, which exits 1 rather than 0 when a
-defect in cleanup stops a group's help. `apps/api/src/test/main.test.ts` runs
-`main.ts` as a process to check that and that Effect's built-in HTTP logger
-stays off, since no module test can see either setting. The worker's
-`src/test/main.test.ts` and `src/test/once.test.ts`, the CLI's
-`src/test/main.test.ts`, and the process tests in
-`packages/database/src/test/migrate.test.ts`, run the other entry points the
-same way, without PostgreSQL. They check that a failure, from configuration,
-from a `DATABASE_URL` that does not parse, or from a database that refuses
-connections, is logged once, as JSON, with nothing else written, and that
-SIGTERM ends a polling pass or a command in flight with exit 130 and no log
-line. The CLI's also check that it logs on standard error, which leaves standard
-output to what a command prints, that `--help`, `--version` and invalid input
-need no configuration, and that a group run without a command needs
-configuration but no database. The reporters' own tests run them under a test
-logger. `LoggingLive` and `StderrLoggingLive` report their own failure, an
-invalid `LOG_LEVEL`, because nothing outside them can.
+defect in cleanup stops a group's help. Only a running process shows how an
+entry point's layers, reporter and `runMain` settings combine, so each entry
+point has a test that runs it as one, without PostgreSQL
+(`src/test/main.test.ts` in each app, the worker's `once.test.ts`, and the
+process tests in `packages/database/src/test/migrate.test.ts`): a failure is
+logged once, as JSON, with nothing else written, and SIGTERM ends work in flight
+with exit 130 and no log line. `LoggingLive` and `StderrLoggingLive` report
+their own failure, an invalid `LOG_LEVEL`, because nothing outside them can.
 
 Every Node entry point also passes `reportFailure` a redaction,
 `databaseFailureRedaction` from `@node-effect/database`:
@@ -495,13 +486,13 @@ never `pnpm`, which does not pass signals on.
 The API's PostgreSQL pool opens connections on demand, so unavailable PostgreSQL
 does not prevent the HTTP process from starting; a `DATABASE_URL` that does not
 parse does, because the client parses it when it is built. `/health/live` checks
-only process liveness; `/health/ready` and its `/health` alias query the
-database with a timeout. Container health checks use liveness, so a database
-outage never restarts the API; deployment smoke checks and uptime monitoring use
-readiness. On shutdown the server stops accepting connections and gives
-in-flight requests up to 10 seconds. It keeps an idle keep-alive connection open
-for 95 seconds, longer than Cloudflare Tunnel's 90, so the tunnel never sends a
-request on a connection the API is closing (`apps/api/src/main.ts`).
+only process liveness; `/health/ready` queries the database with a timeout.
+Container health checks use liveness, so a database outage never restarts the
+API; deployment smoke checks and uptime monitoring use readiness. On shutdown
+the server stops accepting connections and gives in-flight requests up to 10
+seconds. It keeps an idle keep-alive connection open for 95 seconds, longer than
+Cloudflare Tunnel's 90, so the tunnel never sends a request on a connection the
+API is closing (`apps/api/src/main.ts`).
 
 `PgClientLive` bounds the wait for a pooled connection and has PostgreSQL limit
 every statement (`DATABASE_STATEMENT_TIMEOUT_MS`), every lock wait, and every
@@ -557,20 +548,11 @@ connection without a statement timeout, so long index builds finish, and with a
 5 second lock timeout, so an ALTER TABLE queued behind a long transaction fails
 the migration instead of holding up every query on that table.
 
-`migrate` connects as the database owner, a superuser in the PostgreSQL image.
-After the migrations commit, it provisions the runtime role named by
-`APP_DATABASE_USER` (`packages/database/src/runtime-role.ts`): a login role,
-with no other attributes and in no other role, that may read and write the rows
-of every table in `public`, including tables the owner creates later. The API,
-the worker and the CLI in Compose and in production connect as that role, so a
-query they send cannot change the schema, read the migration journal, or reach
-the server's files and programs; it keeps only what PostgreSQL grants every
-role, such as temporary tables. `migrate` refuses a name that already belongs to
-the owner, a superuser, a member of another role, or the owner of objects,
-before it applies any migration. Its settings live in
-`packages/config/src/runtime-role-config.ts`, apart from `AppConfig`, so no
-application needs the password. Native development uses the owner's URL for
-everything. A table outside `public` needs grants of its own in its migration.
+Every process, `migrate` included, connects as the database's owner,
+`POSTGRES_USER`, which the PostgreSQL image makes a superuser. A query any of
+them sends can therefore change the schema or reach the server's files; give the
+applications a role of their own, with grants in the migrations, if they need
+less.
 
 `deploy/vps/` holds the production Compose project and its release, backup,
 backup-check and monitoring scripts. A release runs `migrate` once, as a
@@ -585,11 +567,11 @@ Tests live in a `test/` folder beside the code they cover: `src/<feature>/test/`
 for a feature, and `src/test/` for modules directly under `src/`. The file
 suffix decides how a test runs:
 
-| Suffix          | Runs with            | Needs                                   |
-| --------------- | -------------------- | --------------------------------------- |
-| `*.test.ts`     | `pnpm test`          | Nothing: no database, no network        |
-| `*.postgres.ts` | `pnpm test:postgres` | A PostgreSQL superuser's `DATABASE_URL` |
-| `*.fixtures.ts` | not a test           | Shared setup imported by tests          |
+| Suffix          | Runs with            | Needs                            |
+| --------------- | -------------------- | -------------------------------- |
+| `*.test.ts`     | `pnpm test`          | Nothing: no database, no network |
+| `*.postgres.ts` | `pnpm test:postgres` | A PostgreSQL `DATABASE_URL`      |
+| `*.fixtures.ts` | not a test           | Shared setup imported by tests   |
 
 Tests use `@effect/vitest`: `it.effect` for effects, `it.live` for real time and
 I/O, and `TestClock` from `effect/testing` for timeouts and schedules. Replace a
@@ -638,9 +620,7 @@ Module mocking fails lint.
   `packages/database/src/test/migrated-database.fixtures.ts`. It creates a
   schema with a random name, applies every migration in `drizzle/`, points the
   connection's `search_path` at it through the URL's `options`, and drops it
-  afterwards. `withEmptyDatabase` gives an empty schema. The runtime role tests
-  also create and drop roles, which belong to the whole cluster, so they need a
-  superuser and name each role uniquely. The setup file
+  afterwards. `withEmptyDatabase` gives an empty schema. The setup file
   `packages/database/src/test/postgres.setup.ts` loads `.env` and fails clearly
   without `DATABASE_URL`. These files run one at a time.
 - **Logs** in tests are captured with a `Logger` layer when a test asserts on
@@ -650,13 +630,13 @@ Module mocking fails lint.
   `Logger.console*` loggers: Node entry points provide `LoggingLive`, or the CLI
   `StderrLoggingLive`, and the web app keeps Effect's default logger.
 - **Tests of generic code** use probes of their own rather than the users
-  example: a `ProbeFailure` built with `persistenceFailureFields`, which
-  `application` exports for them, or the `probe_items` table that the runtime
-  role tests create. `migrate.postgres.ts` reads the tables it expects from the
-  latest migration's snapshot. Replacing users then breaks only users' own
-  tests, `app.test.ts`, the smoke scripts, `once.test.ts` if the new jobs fail
-  differently, the CLI's `main.test.ts`, which runs `users` commands, and the
-  web app's `src/test/api-client.test.ts`, which lists users through the client.
+  example, such as a `ProbeFailure` built with `persistenceFailureFields`, which
+  `application` exports for them. `migrate.postgres.ts` reads the tables it
+  expects from the latest migration's snapshot. Replacing users then breaks only
+  users' own tests, `app.test.ts`, the smoke scripts, `once.test.ts` if the new
+  jobs fail differently, the CLI's `main.test.ts`, which runs `users` commands,
+  and the web app's `src/test/api-client.test.ts`, which lists users through the
+  client.
 
 ## Public imports
 
@@ -689,3 +669,54 @@ root, intentionally needs them.
 - Avoid exposing `Database`, SQL, or Drizzle types to routes, jobs and commands.
 - Add folders and files as responsibilities appear; the layout is not a quota to
   fill.
+
+## Glossary
+
+The terms the code and these documents use, and the words to avoid for them.
+
+**Persistence failure**: the failure of a repository operation that the database
+could not complete, such as after a lost connection, a timeout, or stored data
+that no longer decodes. _Avoid_: repository error.
+
+**Database error**: the raw error the database or its driver raised, the cause
+inside most persistence failures. It can contain SQL, parameters or stored
+values, so it is never logged as it is.
+
+**Safe diagnostics**: the facts about a persistence failure or a database error
+that are safe to log: the kind of failure, an error code, and the fields that
+failed validation. _Avoid_: error details.
+
+**Domain error**: an expected outcome of an operation that a caller can act on,
+such as a user that does not exist or an email that is already taken. _Avoid_:
+business exception.
+
+**Job**: a named piece of recurring work the worker does. _Avoid_: task, worker
+work.
+
+**Pass**: one run of a job. _Avoid_: tick, iteration.
+
+**Job table**: the list of every job a worker runs. _Avoid_: registry.
+
+**Job runner**: the module that runs a job table, as a one-shot pass or by
+polling. _Avoid_: scheduler.
+
+**One-shot pass**: one pass of every job in the table, in order, after which the
+process exits. _Avoid_: worker once.
+
+**Polling**: running each job in its own loop, one pass at a time, waiting a
+fixed interval after each pass. _Avoid_: scheduling.
+
+**Command**: one thing the CLI does, such as `users list`, after which it exits.
+_Avoid_: task, script.
+
+**Command group**: the commands under one name, such as `users`; run without a
+command, it prints their help. _Avoid_: namespace.
+
+**Pending user**: a user the web app has asked the API to create, shown in the
+loaded list from the submit, with no id or creation time yet. It leaves the list
+as soon as the API refuses it. If the API creates it, it stays until the list is
+fetched again, and the saved user takes its place if that fetch succeeds.
+_Avoid_: temporary user, fake user.
+
+**Saved user**: a user as the API returned it, with the id and creation time the
+API gave it.

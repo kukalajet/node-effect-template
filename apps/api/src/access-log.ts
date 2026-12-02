@@ -10,7 +10,7 @@ import { redactPersistenceFailures } from "@node-effect/application";
 
 // Compose's healthcheck and bin/release poll these every few seconds; only a
 // probe that fails is worth a line.
-const healthProbePaths = new Set(["/health", "/health/live", "/health/ready"]);
+const healthProbePaths = new Set(["/health/live", "/health/ready"]);
 
 const isServerError = (status: number) => status >= 500;
 

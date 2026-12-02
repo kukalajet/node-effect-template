@@ -7,13 +7,9 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-# Each image is pinned by digest. The comment above it lets Renovate update the
-# tag and the digest together.
-# renovate: datasource=docker depName=koalaman/shellcheck
+# Each image is pinned by tag and digest; update the two together.
 shellcheck_image=koalaman/shellcheck:v0.11.0@sha256:61862eba1fcf09a484ebcc6feea46f1782532571a34ed51fedf90dd25f925a8d
-# renovate: datasource=docker depName=rhysd/actionlint
 actionlint_image=rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667
-# renovate: datasource=docker depName=ghcr.io/zizmorcore/zizmor
 zizmor_image=ghcr.io/zizmorcore/zizmor:1.31.1@sha256:42d409dbb851d4c5d35a058cf042b828bea1e3f2884378c526eb0974780e18d9
 
 # A shell script is any tracked or new, unignored file that ends in .sh or

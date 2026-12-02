@@ -40,7 +40,6 @@ const Routes = Layer.mergeAll(
     Effect.sleep("50 millis").pipe(Effect.as(HttpServerResponse.empty())),
   ),
   HttpRouter.add("GET", "/missing", HttpServerResponse.empty({ status: 404 })),
-  HttpRouter.add("GET", "/health", HttpServerResponse.empty({ status: 200 })),
   HttpRouter.add("GET", "/health/live", HttpServerResponse.empty()),
   HttpRouter.add(
     "GET",
@@ -173,7 +172,6 @@ describe("accessLog", () => {
   it.effect("skips passing health probes but logs a failing one", () =>
     Effect.gen(function* () {
       const lines = yield* linesFor([
-        get("/health"),
         get("/health/live?probe=compose"),
         get("/health/live#probe"),
         get("/health/ready"),

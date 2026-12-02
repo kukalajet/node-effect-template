@@ -11,16 +11,12 @@ const ReadinessResponse = Schema.Struct({
 });
 
 // Liveness never touches the database, so an outage cannot get the process
-// restarted. Readiness and its `/health` alias do query it.
+// restarted. Readiness does query it.
 const HealthApi = HttpApiGroup.make("health").add(
   HttpApiEndpoint.get("live", "/health/live", {
     success: LivenessResponse,
   }),
   HttpApiEndpoint.get("ready", "/health/ready", {
-    success: ReadinessResponse,
-    error: DatabaseUnavailableResponse.schema,
-  }),
-  HttpApiEndpoint.get("readyAlias", "/health", {
     success: ReadinessResponse,
     error: DatabaseUnavailableResponse.schema,
   }),
