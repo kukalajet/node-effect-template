@@ -7,6 +7,6 @@ dist/
 .claude/settings.local.json
 .claude/worktrees/
 
-# The vendored @effect/ui build (README.md, "Updating Effect UI"), kept even
+# The vendored @effect/ui build (apps/web/vendor/README.md), kept even
 # where a global gitignore leaves out *.tgz.
 !/apps/web/vendor/*.tgz
