@@ -20,10 +20,7 @@ const ready = Effect.gen(function* () {
 }).pipe(Effect.catchTag("DatabaseHealthError", healthFailure));
 
 const HealthHandlers = HttpApiBuilder.group(Api, "health", (handlers) =>
-  handlers
-    .handle("live", () => live)
-    .handle("ready", () => ready)
-    .handle("readyAlias", () => ready),
+  handlers.handle("live", () => live).handle("ready", () => ready),
 );
 
 export { HealthHandlers };

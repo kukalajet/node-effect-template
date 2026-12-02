@@ -41,12 +41,10 @@ deepStrictEqual(await (await request("/health/live", 200)).json(), {
   status: "ok",
 });
 
-for (const path of ["/health/ready", "/health"]) {
-  deepStrictEqual(await (await request(path, 200)).json(), {
-    status: "ok",
-    database: "ok",
-  });
-}
+deepStrictEqual(await (await request("/health/ready", 200)).json(), {
+  status: "ok",
+  database: "ok",
+});
 
 const openapi: unknown = await (await request("/openapi.json", 200)).json();
 ok(isObject(openapi) && "openapi" in openapi && "paths" in openapi);
