@@ -38,16 +38,13 @@
           "missingStarInYieldEffectGen": "error",
           "floatingEffectInVitest": "error",
           // Effect 4 marks effect/cli, effect/http, effect/http-api,
-          // effect/reactivity, effect/sql, effect/testing, @effect/sql-pg,
-          // @effect/platform-node, @effect/platform-browser and @effect/vitest
-          // unstable, among others. The template is built on them, so this rule
-          // would flag hundreds of places, every `it` in the tests among them.
+          // effect/reactivity, effect/sql, effect/testing, effect/ui,
+          // @effect/sql-pg, @effect/platform-node, @effect/platform-browser and
+          // @effect/vitest unstable, among others. The template is built on
+          // them, so this rule would flag hundreds of places, every `it` in the
+          // tests among them.
           "unstableApiUsage": "off"
         },
-        // @effect/ui marks every API experimental while it is in public
-        // preview, and the web app is built on it. Any other experimental API
-        // still fails the check.
-        "allowedExperimentalApis": ["@effect/ui"],
         // Suggestions never fail the type check; left in, they would print on
         // every passing run.
         "includeSuggestionsInTsc": false

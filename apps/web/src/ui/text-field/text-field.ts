@@ -1,5 +1,5 @@
-import type { Renderer, Validation } from "@effect/ui";
-import type { Html } from "@effect/ui/html";
+import type { Renderer, Validation } from "effect/ui";
+import type { Html } from "effect/ui/html";
 
 import { Notice } from "../notice/notice.ts";
 import { tw } from "../tw/tw.ts";
@@ -46,7 +46,7 @@ const TextField = <Msg>(
         type: options.type,
         name: options.name,
         autocomplete: options.autocomplete,
-        "aria-invalid": String(error !== undefined),
+        "aria-invalid": error === undefined ? "false" : "true",
         "aria-describedby": error === undefined ? undefined : errorId,
       })
       .value(options.field.value)

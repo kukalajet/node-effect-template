@@ -134,9 +134,9 @@ succeeds, 1 when it fails and 130 when SIGINT or SIGTERM stops it. `--help`,
 
 ### Web app
 
-`apps/web` is one page built with [Effect UI](https://ui.effect.website/), an
-Elm Architecture library for Effect. It lists the users `GET /users` returns and
-adds one with `POST /users`:
+`apps/web` is one page built with [Effect UI](https://ui.effect.website/), the
+Elm Architecture library that ships in `effect` as `effect/ui`. It lists the
+users `GET /users` returns and adds one with `POST /users`:
 
 - Its client is derived from `@node-effect/api-contract`, the contract the API
   serves, so each call's payload, success and errors are typed.
@@ -156,9 +156,6 @@ answers `/config.json` with `PUBLIC_API_URL`, which the page reads before it
 mounts, so one image runs against any API. The API allows cross-origin requests,
 with credentials, from `WEB_ORIGIN` alone. In development `pnpm dev:web` puts
 the page and the API on one origin.
-
-Effect UI is in public preview and not on npm; see
-[Prerelease notes](#prerelease-notes).
 
 ### Logs
 
@@ -329,19 +326,20 @@ them, and this README names none; read them where they are pinned:
 | -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
 | `package.json`                                           | Node (`devEngines.runtime`), pnpm (`packageManager`, `devEngines.packageManager`) and the root `devDependencies`            |
 | `pnpm-workspace.yaml`                                    | The `catalog` of dependencies the workspace packages share, such as Effect and Drizzle, and the Vite and Vitest `overrides` |
-| `apps/web/package.json`                                  | `@effect/ui` by the commit of the build in `apps/web/vendor`                                                                |
 | `Dockerfile`                                             | The Node base image by digest, the pnpm it installs, and the Dockerfile syntax image                                        |
 | `docker-compose.yml`, `deploy/vps/compose.yml`, `ci.yml` | PostgreSQL by digest, and in `deploy/vps/compose.yml` `cloudflared`                                                         |
 | `scripts/check-static.sh`                                | The shellcheck, actionlint and zizmor images by digest                                                                      |
 | `.github/workflows/*.yml`                                | Every action by commit SHA, and in `ci.yml` the Grype version (`grype-version`)                                             |
 
 Workspace packages share dependencies through the `catalog` (`catalog:`) and
-depend on each other with `workspace:*`; the lockfile is committed. pnpm 12 does
-not resolve a version published less than a day ago unless you name it exactly.
-With `trustPolicy: no-downgrade` it also refuses a version published with weaker
-evidence than an earlier one of the same package, such as without the provenance
-its earlier releases had, which is how a release from a stolen npm token looks.
-List a version you have checked in `trustPolicyExclude`.
+depend on each other with `workspace:*`; the lockfile is committed. pnpm 12
+refuses a version published less than a day ago, frozen installs included.
+Naming one exactly installs it and lists it in `minimumReleaseAgeExclude` in
+`pnpm-workspace.yaml`; commit that list with the lockfile, or CI's install
+fails. With `trustPolicy: no-downgrade` it also refuses a version published with
+weaker evidence than an earlier one of the same package, such as without the
+provenance its earlier releases had, which is how a release from a stolen npm
+token looks. List a version you have checked in `trustPolicyExclude`.
 
 ### Updating dependencies
 
@@ -350,10 +348,12 @@ a mistake.
 
 - **npm packages.** `pnpm outdated -r` lists what is behind, the `catalog`
   included. Change the version where it is pinned, then run `pnpm install`.
-  Update each of these sets together: `effect` and `@effect/*`; `drizzle-orm`
-  and `drizzle-kit`; `typescript` and `@effect/tsgo`; `tailwindcss`,
-  `@tailwindcss/vite` and `tailwind-merge`; and `vite-plus` with the oxlint,
-  oxfmt, `@oxlint/plugins`, `oxlint-tsgolint`, Vitest and Vite versions it pins.
+  Effect's version is stated once, as `effect` in the catalog, and the
+  `@effect/*` packages there follow it. Update each of these sets together:
+  `drizzle-orm` and `drizzle-kit`; `typescript` and `@effect/tsgo`;
+  `tailwindcss`, `@tailwindcss/vite` and `tailwind-merge`; and `vite-plus` with
+  the oxlint, oxfmt, `@oxlint/plugins`, `oxlint-tsgolint`, Vitest and Vite
+  versions it pins.
 - **Node and pnpm.** Update `devEngines.runtime` with the `Dockerfile`'s
   `NODE_IMAGE`, and `packageManager` and `devEngines.packageManager` with the
   `Dockerfile`'s `npm install --global pnpm@…`.
@@ -375,11 +375,6 @@ TypeScript only with an `@effect/tsgo` release that ships a build for it.
 
 ### Prerelease notes
 
-- **Effect UI** is in public preview and not on npm. `apps/web/vendor` keeps the
-  build of one commit, which `apps/web/package.json` installs from the file; its
-  APIs can change from one commit to the next.
-  [apps/web/vendor/README.md](./apps/web/vendor/README.md) says how to update
-  it.
 - **Drizzle 1.0** is a release candidate. `migrate.ts` uses its Effect migrator,
   `drizzle-orm/effect-postgres/migrator`.
 - **TypeScript 7** is a prerelease. Drizzle's declaration files do not

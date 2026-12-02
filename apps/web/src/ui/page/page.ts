@@ -1,4 +1,4 @@
-import type { Html } from "@effect/ui/html";
+import type { Html } from "effect/ui/html";
 
 import { MutedText } from "../muted-text/muted-text.ts";
 import { tw, withClasses } from "../tw/tw.ts";

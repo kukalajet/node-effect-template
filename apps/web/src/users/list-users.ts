@@ -1,5 +1,5 @@
-import { Query } from "@effect/ui";
 import { Effect, Schema } from "effect";
+import { Query } from "effect/ui";
 
 import { CreateUserSchema, UserSchema } from "@node-effect/domain";
 

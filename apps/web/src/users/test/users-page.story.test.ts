@@ -1,7 +1,7 @@
-import { HtmlCommand } from "@effect/ui/html";
-import { Story } from "@effect/ui/testing";
 import { assert, describe, it } from "@effect/vitest";
 import { Effect } from "effect";
+import { HtmlCommand } from "effect/ui/html";
+import { Story } from "effect/ui/testing";
 
 import { SavedUser } from "../list-users.ts";
 import { EmailInput, NameInput, NewUserForm } from "../new-user-form.ts";

@@ -1,8 +1,8 @@
 import { Notice, Page } from "#src/ui/index.ts";
 import { BrowserRuntime } from "@effect/platform-browser";
-import { BrowserHost, type Html } from "@effect/ui/html";
 import { Effect, Layer } from "effect";
 import { FetchHttpClient } from "effect/http";
+import { BrowserHost, type Html } from "effect/ui/html";
 
 import { ApiClient } from "./api-client.ts";
 import { loadApiUrl } from "./runtime-config.ts";

@@ -1,7 +1,7 @@
-import { HtmlLocator } from "@effect/ui/html/testing";
-import { Locator } from "@effect/ui/testing";
 import { describe, it } from "@effect/vitest";
 import { Effect } from "effect";
+import { HtmlLocator } from "effect/ui/html/testing";
+import { Locator } from "effect/ui/testing";
 
 import { viewScene } from "../../test/view-scene.ts";
 import { Page, PageHeader } from "../page.ts";

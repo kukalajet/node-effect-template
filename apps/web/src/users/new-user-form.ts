@@ -1,6 +1,6 @@
 import { Button, Card, Notice, TextField, tw } from "#src/ui/index.ts";
-import { Validation } from "@effect/ui";
-import { Html } from "@effect/ui/html";
+import { Validation } from "effect/ui";
+import { Html } from "effect/ui/html";
 
 import { DisplayName, Email } from "@node-effect/domain";
 

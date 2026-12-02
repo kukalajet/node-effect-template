@@ -1,7 +1,7 @@
 import { Card, MutedText, Notice, tw, withClasses } from "#src/ui/index.ts";
-import type { Html } from "@effect/ui/html";
 import { Option } from "effect";
 import { AsyncResult } from "effect/reactivity";
+import type { Html } from "effect/ui/html";
 
 import type { UserRow } from "./list-users.ts";
 
@@ -69,7 +69,7 @@ const UserRows = <M>(
   return Card(h).children(
     h.ul
       .class(tw("divide-y divide-line"))
-      .attr("aria-busy", String(waiting))
+      .attr("aria-busy", waiting ? "true" : "false")
       .children(rows.map((row) => UserItem(h, row))),
   );
 };

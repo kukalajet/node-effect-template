@@ -1,6 +1,3 @@
-import { Html } from "@effect/ui/html";
-import { HtmlLocator, HtmlPlay } from "@effect/ui/html/testing";
-import { Locator, TestHost } from "@effect/ui/testing";
 import { assert, describe, it } from "@effect/vitest";
 import { Context, type Duration, Effect, Layer, Schema } from "effect";
 import {
@@ -9,6 +6,9 @@ import {
   HttpClientResponse,
 } from "effect/http";
 import { TestClock } from "effect/testing";
+import { Html } from "effect/ui/html";
+import { HtmlLocator, HtmlPlay } from "effect/ui/html/testing";
+import { Locator, TestHost } from "effect/ui/testing";
 
 import {
   DatabaseErrorResponse,
@@ -189,10 +189,9 @@ const userRows = HtmlLocator.role("listitem");
 const saving = Locator.text("Saving…", { exact: true });
 
 // Where the API's newest-first order puts a new user.
-const firstRow: Locator.Locator = {
-  description: "the first list item",
-  all: (root) => userRows.all(root).slice(0, 1),
-};
+const firstRow = Locator.make("the first list item", (root) =>
+  userRows.all(root).slice(0, 1),
+);
 
 describe("UsersPage", () => {
   it.effect(

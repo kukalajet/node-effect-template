@@ -30,6 +30,7 @@ const pgClientLayer = (
           listen: () => unexpectedOperation,
           notify: () => unexpectedOperation,
           poolStats: unexpectedOperation,
+          queryTextValues: () => unexpectedOperation,
         } satisfies Omit<PgClient.PgClient, keyof SqlClient.SqlClient>),
       ),
     ),

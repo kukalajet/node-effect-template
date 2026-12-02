@@ -3,13 +3,15 @@ packages:
   - packages/*
 
 catalog:
-  '@effect/platform-browser': 4.1.5
-  '@effect/platform-node': 4.1.5
-  '@effect/sql-pg': 4.1.5
-  '@effect/vitest': 4.1.5
+  # effect, which includes Effect UI, and the @effect/* packages are released
+  # together under one version, stated once here.
+  effect: &effect 4.2.0
+  '@effect/platform-browser': *effect
+  '@effect/platform-node': *effect
+  '@effect/sql-pg': *effect
+  '@effect/vitest': *effect
   drizzle-kit: 1.0.0-rc.5
   drizzle-orm: 1.0.0-rc.5
-  effect: 4.1.5
 
 # Refuse a package version published with weaker evidence than an earlier
 # version of the same package, such as no provenance after releases that had
@@ -36,3 +38,14 @@ packageExtensions:
 peerDependencyRules:
   allowedVersions:
     vite: '*'
+
+# Exact versions installed before they were a day old, which pnpm otherwise
+# refuses, in frozen installs too. An entry has no effect once its version is a
+# day old; drop it with the next update of that package.
+minimumReleaseAgeExclude:
+  - '@effect/platform-browser@4.2.0'
+  - '@effect/platform-node-shared@4.2.0'
+  - '@effect/platform-node@4.2.0'
+  - '@effect/sql-pg@4.2.0'
+  - '@effect/vitest@4.2.0'
+  - effect@4.2.0

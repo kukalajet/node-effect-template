@@ -1,6 +1,6 @@
-import { Locator } from "@effect/ui/testing";
 import { describe, it } from "@effect/vitest";
 import { Effect } from "effect";
+import { Locator } from "effect/ui/testing";
 
 import { viewScene } from "../../test/view-scene.ts";
 import { MutedText } from "../muted-text.ts";
