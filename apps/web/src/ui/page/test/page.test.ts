@@ -3,7 +3,7 @@ import { Effect } from "effect";
 import { HtmlLocator } from "effect/ui/html/testing";
 import { Locator } from "effect/ui/testing";
 
-import { viewScene } from "../../test/view-scene.ts";
+import { viewScene } from "../../test/view-scene.fixtures.ts";
 import { Page, PageHeader } from "../page.ts";
 
 describe("Page", () => {

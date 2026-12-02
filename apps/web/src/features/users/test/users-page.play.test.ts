@@ -1,10 +1,10 @@
+import {
+  apiClientOver,
+  jsonResponse,
+} from "#src/api/test/http-client.fixtures.ts";
 import { assert, describe, it } from "@effect/vitest";
 import { Context, type Duration, Effect, Layer, Schema } from "effect";
-import {
-  HttpClient,
-  type HttpClientRequest,
-  HttpClientResponse,
-} from "effect/http";
+import { HttpClient, type HttpClientRequest } from "effect/http";
 import { TestClock } from "effect/testing";
 import { Html } from "effect/ui/html";
 import { HtmlLocator, HtmlPlay } from "effect/ui/html/testing";
@@ -16,7 +16,6 @@ import {
 } from "@node-effect/api-contract";
 import { CreateUserSchema } from "@node-effect/domain";
 
-import { ApiClient } from "../../api-client.ts";
 import { UsersPage } from "../users-page.ts";
 
 // A user as the API sends it, its creation time encoded.
@@ -53,19 +52,6 @@ const listLatency = "2 seconds";
 // (`Command.afterRefetch` in users-page.ts), and a list that takes longer.
 const refetchBudget = "5 seconds";
 const slowListLatency = "8 seconds";
-
-const jsonResponse = (
-  request: HttpClientRequest.HttpClientRequest,
-  status: number,
-  body: unknown,
-) =>
-  HttpClientResponse.fromWeb(
-    request,
-    new Response(JSON.stringify(body), {
-      status,
-      headers: { "content-type": "application/json" },
-    }),
-  );
 
 const requestBody = (request: HttpClientRequest.HttpClientRequest) => {
   if (request.body._tag !== "Uint8Array") {
@@ -173,9 +159,7 @@ const testLayer = (api: HttpClient.HttpClient) => {
     TestHost.layer(),
     recordingHtmlHost(focused),
     Layer.succeed(FocusedFields, focused),
-    ApiClient.layer(new URL("http://api.test")).pipe(
-      Layer.provide(Layer.succeed(HttpClient.HttpClient, api)),
-    ),
+    apiClientOver(api),
   );
 };
 

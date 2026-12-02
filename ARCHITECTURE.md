@@ -60,6 +60,15 @@ The rules behind the diagram are more important than the exact folders:
   whose schemas check its form, never on `application`, `database` or `config`.
   Everything it imports is bundled by Vite, so its manifest lists them as
   `devDependencies`, and the production image installs none of them.
+- Inside the web app, code imports only downward: `main.ts`, the browser entry,
+  imports `app.ts`, which mounts the features in `features/`, which reach the
+  API through `api/` and render with `ui/`. `api/` renders nothing, `ui/` knows
+  no API, domain or feature, and no feature imports another. Code outside
+  `api/`, `ui/` or a feature imports it only through its `index.ts`, as
+  `#src/api/index.ts`, and code inside one imports its own modules by relative
+  path. Within a feature, the page imports its queries, Commands and views; a
+  Command imports the query it patches, and a view takes what it shows as
+  arguments, importing only a query's types.
 - The web server (`apps/web-server`) serves the web app's build and depends only
   on `config`, for its settings and logging. It imports no web app code: it
   serves the files `pnpm build:web` writes, and knows no database.
@@ -77,7 +86,9 @@ Lint enforces the part pnpm cannot. The API, the worker and the CLI depend on
 and commands import it too. Lint rejects imports of `@node-effect/database` and
 `effect/sql` in every folder under `apps/*/src/`, tests included; only the files
 directly in `src/` may import them. A composition root placed inside a feature
-folder needs its own override in `.oxlintrc.json`.
+folder needs its own override in `.oxlintrc.json`. In the web app, lint also
+rejects an import against its layers, or one that reaches past a layer's
+`index.ts`, with a message that says where the code belongs.
 
 ## Layout
 
@@ -124,23 +135,33 @@ apps/
     vite.config.ts                # dev server and preview: /api forwarded to the API
     tsconfig.json                 # the DOM's types for src, none of Node's
     src/
-      main.ts                     # browser entry: mounts the page, provides the HTTP client
-      api-client.ts               # ApiClient: the client the contract derives
-      runtime-config.ts           # the API's URL, read from /config.json before mounting
+      main.ts                     # browser entry: finds the root, reads the API's URL, provides fetch
+      app.ts                      # what mounts: the page, its fallback, the ApiClient its pages share
       styles.css                  # Tailwind, and the color tokens its utilities use
-      ui/                         # imported as #src/ui/index.ts
+      api/                        # reaching the API, imported as #src/api/index.ts; renders nothing
+        index.ts                  # what features and main.ts import
+        api-client.ts             # ApiClient: the client the contract derives
+        api-failure.ts            # describeApiFailure: a failed call as a sentence for the page
+        runtime-config.ts         # the API's URL, read from /config.json before mounting
+        test/                     # its tests; http-client.fixtures.ts: fake answers, ApiClient over them
+      ui/                         # view functions, imported as #src/ui/index.ts; knows no API or feature
         index.ts                  # every component, for views to import from
         tw/tw.ts                  # tw: a sorted class list; withClasses: a component's and its caller's
         button/                   # one folder per component: button.ts and its test/
         text-field/               # likewise card/, muted-text/, notice/ and page/
-        test/view-scene.ts        # renders a view function in a scene, for the components' tests
-      test/                       # what the page says for each kind of failed call
-      users/
-        list-users.ts             # ListUsers query, and the rows it holds
-        users-page.ts             # the page: its Model, update and CreateUser Command
-        new-user-form.ts          # the form's validation and view
-        user-list.ts              # the list's view: loading, failed or loaded
-        test/                     # story of its update, play of the whole page
+        test/                     # view-scene.fixtures.ts: a view function in a scene, for the components' tests
+      features/                   # one folder per feature; none imports another
+        users/
+          index.ts                # what app.ts imports: the page
+          users-page.ts           # the page: its Model, update and view, and the layers it provides
+          queries/
+            list-users.ts         # ListUsers query, and the rows it holds
+          commands/
+            create-user.ts        # CreateUser Command, and the pending row it puts on the list
+          views/
+            new-user-form.ts      # the form's validation and view
+            user-list.ts          # the list's view: loading, failed or loaded
+          test/                   # story of the page's update, play of the whole page
   web-server/src/
     main.ts                       # serves apps/web/dist: logging, runtime launch
     web-routes.ts                 # the files, /config.json, security and cache headers
@@ -211,33 +232,38 @@ today; ownership, rather than line count, decides the location.
 
 ## Where new code goes
 
-| Code being added                                                           | Location                                                                                                 |
-| -------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| Endpoint: method, path, params, payload, success and error schemas         | `packages/api-contract/src/<feature>/api-contract.ts`, added to the root `api-contract.ts` beside it     |
-| Handler: calling ports and mapping their errors to responses               | `apps/api/src/<feature>/routes.ts`, provided in `apps/api/src/app.ts`                                    |
-| Public error response or schema shared by API groups                       | `packages/api-contract/src/api-schemas.ts`                                                               |
-| Mapping a shared failure, such as a persistence failure, to HTTP           | `apps/api/src/http-errors.ts`                                                                            |
-| What the API logs for each request                                         | `apps/api/src/access-log.ts`                                                                             |
-| Log format, level, or another logger                                       | `packages/config/src/logging.ts`                                                                         |
-| Adapter that the routes need                                               | `apps/api/src/request-services-live.ts`                                                                  |
-| Worker job, or one-shot work                                               | `apps/worker/src/jobs/`, added to `workerJobs` in `worker-jobs.ts`                                       |
-| Adapter that a worker job needs                                            | `WorkerServicesLive` in `worker-runtime.ts`                                                              |
-| CLI command: its flags, arguments and handler                              | `apps/cli/src/<feature>/commands.ts`, its group added to `cli` in `apps/cli/src/commands.ts`             |
-| Adapter that a CLI command needs                                           | `CommandServicesLive` in `apps/cli/src/command-services-live.ts`                                         |
-| Business value, invariant, entity, input schema, or domain error           | `packages/domain/src/<feature>.ts`                                                                       |
-| Use-case orchestration or outbound service contract                        | `packages/application/src/<feature>/`                                                                    |
-| Persistence failure class                                                  | beside its port, built with `persistenceFailureFields`                                                   |
-| PostgreSQL/Drizzle table, query, row mapping, or repository implementation | `packages/database/src/<feature>/`                                                                       |
-| A new table file                                                           | `packages/database/src/<feature>/schema.ts`; the glob in `drizzle.config.ts` picks it up                 |
-| A schema change                                                            | the table file, then `pnpm db:generate` writes `drizzle/`; `pnpm check` fails until the migration exists |
-| Shared PostgreSQL client or Drizzle service                                | `packages/database/src/postgres.ts`                                                                      |
-| Environment variable parsing, validation, or defaults                      | `packages/config/src/`, plus `.env.example`, `docker-compose.yml` and `deploy/vps/`                      |
-| Production layer selection and process startup                             | the executable's composition root                                                                        |
-| A web page or component, with the Commands it runs                         | `apps/web/src/<feature>/`, one file per component                                                        |
-| A web query: data a component fetches from the API                         | `apps/web/src/<feature>/`, a `Query.Service` whose fetcher calls `ApiClient`                             |
-| Platform layers of the web app, such as the HTTP client                    | `apps/web/src/main.ts`; a component provides its own queries and Commands with `Component.provide`       |
-| A fake service for a test                                                  | beside the consuming test                                                                                |
-| Fixtures shared by several tests                                           | `*.fixtures.ts` in the `test/` folder                                                                    |
+| Code being added                                                           | Location                                                                                                     |
+| -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Endpoint: method, path, params, payload, success and error schemas         | `packages/api-contract/src/<feature>/api-contract.ts`, added to the root `api-contract.ts` beside it         |
+| Handler: calling ports and mapping their errors to responses               | `apps/api/src/<feature>/routes.ts`, provided in `apps/api/src/app.ts`                                        |
+| Public error response or schema shared by API groups                       | `packages/api-contract/src/api-schemas.ts`                                                                   |
+| Mapping a shared failure, such as a persistence failure, to HTTP           | `apps/api/src/http-errors.ts`                                                                                |
+| What the API logs for each request                                         | `apps/api/src/access-log.ts`                                                                                 |
+| Log format, level, or another logger                                       | `packages/config/src/logging.ts`                                                                             |
+| Adapter that the routes need                                               | `apps/api/src/request-services-live.ts`                                                                      |
+| Worker job, or one-shot work                                               | `apps/worker/src/jobs/`, added to `workerJobs` in `worker-jobs.ts`                                           |
+| Adapter that a worker job needs                                            | `WorkerServicesLive` in `worker-runtime.ts`                                                                  |
+| CLI command: its flags, arguments and handler                              | `apps/cli/src/<feature>/commands.ts`, its group added to `cli` in `apps/cli/src/commands.ts`                 |
+| Adapter that a CLI command needs                                           | `CommandServicesLive` in `apps/cli/src/command-services-live.ts`                                             |
+| Business value, invariant, entity, input schema, or domain error           | `packages/domain/src/<feature>.ts`                                                                           |
+| Use-case orchestration or outbound service contract                        | `packages/application/src/<feature>/`                                                                        |
+| Persistence failure class                                                  | beside its port, built with `persistenceFailureFields`                                                       |
+| PostgreSQL/Drizzle table, query, row mapping, or repository implementation | `packages/database/src/<feature>/`                                                                           |
+| A new table file                                                           | `packages/database/src/<feature>/schema.ts`; the glob in `drizzle.config.ts` picks it up                     |
+| A schema change                                                            | the table file, then `pnpm db:generate` writes `drizzle/`; `pnpm check` fails until the migration exists     |
+| Shared PostgreSQL client or Drizzle service                                | `packages/database/src/postgres.ts`                                                                          |
+| Environment variable parsing, validation, or defaults                      | `packages/config/src/`, plus `.env.example`, `docker-compose.yml` and `deploy/vps/`                          |
+| Production layer selection and process startup                             | the executable's composition root                                                                            |
+| A web page, or another component with a Model of its own                   | `apps/web/src/features/<feature>/`, one file per component; a page is exported from the feature's `index.ts` |
+| A web query: data a component fetches from the API                         | `apps/web/src/features/<feature>/queries/`, a `Query.Service` whose fetcher calls `ApiClient`                |
+| A web Command: a change a component asks the API for                       | `apps/web/src/features/<feature>/commands/`, a `Command.Service` whose body calls `ApiClient`                |
+| A view function one view uses                                              | `apps/web/src/features/<feature>/views/`                                                                     |
+| A view function more than one view uses                                    | `apps/web/src/ui/<name>/` with its tests, exported from `ui/index.ts`                                        |
+| Reaching the API, or putting its failures into words                       | `apps/web/src/api/`, exported from `api/index.ts`                                                            |
+| What the web app mounts, its fallback, and services its pages share        | `apps/web/src/app.ts`; a component provides its own queries and Commands with `Component.provide`            |
+| Platform layers of the web app, such as the HTTP client                    | `apps/web/src/main.ts`                                                                                       |
+| A fake service for a test                                                  | beside the consuming test                                                                                    |
+| Fixtures shared by several tests                                           | `*.fixtures.ts` in the `test/` folder                                                                        |
 
 If a use case coordinates several ports or enforces an application workflow,
 give it a named module in `application`. If it only calls one repository method
@@ -601,13 +627,15 @@ Module mocking fails lint.
   Commands by hand. A play (`*.play.test.ts`) mounts the page on Effect UI's
   test host and drives it as a user does, with its real queries and Commands
   over a fake `HttpClient` that serves the API from memory, so the contract's
-  encoding is tested too. `TestClock` holds back the fake API's answer, so a
-  test sees what the page shows before the answer and after it. A clock step
-  runs what it wakes, but the client reads an answer's body through a Promise,
-  which only a play step waits for, so a play step goes between two clock steps.
-  Commands that act on elements, such as `HtmlCommand.focus`, need `Html.Host`,
-  which a play fakes with `Layer.succeed`, as `users-page.play.test.ts` does to
-  record what the page focuses.
+  encoding is tested too. `apiClientOver` in
+  `src/api/test/http-client.fixtures.ts` builds `ApiClient` over such a client.
+  `TestClock` holds back the fake API's answer, so a test sees what the page
+  shows before the answer and after it. A clock step runs what it wakes, but the
+  client reads an answer's body through a Promise, which only a play step waits
+  for, so a play step goes between two clock steps. Commands that act on
+  elements, such as `HtmlCommand.focus`, need `Html.Host`, which a play fakes
+  with `Layer.succeed`, as `users-page.play.test.ts` does to record what the
+  page focuses.
 - **Database adapter unit tests** run the real Drizzle queries, row decoding,
   and error mapping against a fake `PgClient` (`pgClientLayer` and its
   connections in `packages/database/src/test/pg-client.ts`).
@@ -634,8 +662,8 @@ Module mocking fails lint.
   expects from the latest migration's snapshot. Replacing users then breaks only
   users' own tests, `app.test.ts`, the smoke scripts, `once.test.ts` if the new
   jobs fail differently, the CLI's `main.test.ts`, which runs `users` commands,
-  and the web app's `src/test/api-client.test.ts`, which lists users through the
-  client.
+  and the web app's `src/api/test/api-failure.test.ts`, which lists users
+  through the client.
 
 ## Public imports
 

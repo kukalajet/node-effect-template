@@ -3,7 +3,7 @@ import { Option } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import type { Html } from "effect/ui/html";
 
-import type { UserRow } from "./list-users.ts";
+import type { UserRow } from "../queries/list-users.ts";
 
 const createdAtFormat = new Intl.DateTimeFormat(undefined, {
   dateStyle: "medium",
@@ -43,7 +43,7 @@ const UserItem = <M>(h: Html.H<M>, row: UserRow) => {
     case "PendingUser": {
       const { displayName, email } = row.user;
 
-      // `withPendingUser` keeps one pending row per email.
+      // `withPendingUser` (create-user.ts) keeps one pending row per email.
       return h.li
         .key(`pending:${email}`)
         .class(withClasses(userRowClasses, tw("italic opacity-60")))
@@ -99,7 +99,7 @@ const UserList = <M>(
         .children(notice, UserRows(h, rows, waiting));
     },
     // The query cache never stores a defect: a fetcher that dies fails the
-    // page, which then shows the mount's fallback (main.ts). This branch only
+    // page, which then shows the mount's fallback (app.ts). This branch only
     // completes the match.
     onDefect: () => LoadFailure(h, "Could not load users."),
     onSuccess: ({ value: rows, waiting }) => UserRows(h, rows, waiting),

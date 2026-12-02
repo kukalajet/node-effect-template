@@ -1,29 +1,21 @@
 import { assert, describe, it } from "@effect/vitest";
 import { Effect, Exit, Layer } from "effect";
-import {
-  HttpClient,
-  type HttpClientRequest,
-  HttpClientResponse,
-} from "effect/http";
+import { HttpClient } from "effect/http";
 
 import { loadApiUrl } from "../runtime-config.ts";
+
+import { textResponse } from "./http-client.fixtures.ts";
 
 const origin = "https://app.example.com";
 
 const serving = (status: number, body: string, asked: Array<string>) =>
   Layer.succeed(
     HttpClient.HttpClient,
-    HttpClient.make((request: HttpClientRequest.HttpClientRequest) => {
+    HttpClient.make((request) => {
       asked.push(request.url);
 
       return Effect.succeed(
-        HttpClientResponse.fromWeb(
-          request,
-          new Response(body, {
-            status,
-            headers: { "content-type": "application/json" },
-          }),
-        ),
+        textResponse(request, status, body, "application/json"),
       );
     }),
   );

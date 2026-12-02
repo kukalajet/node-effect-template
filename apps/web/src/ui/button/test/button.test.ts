@@ -2,7 +2,7 @@ import { assert, describe, it } from "@effect/vitest";
 import { Effect } from "effect";
 import { HtmlLocator } from "effect/ui/html/testing";
 
-import { viewScene } from "../../test/view-scene.ts";
+import { viewScene } from "../../test/view-scene.fixtures.ts";
 import { Button } from "../button.ts";
 
 const addUser = HtmlLocator.role("button", { name: "Add user" });

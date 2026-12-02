@@ -264,6 +264,162 @@
       }
     },
     {
+      "files": ["apps/web/src/*.ts"],
+      "rules": {
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^\\.{1,2}/.*\\.[cm]?jsx?$",
+                "message": "Node runs the .ts files directly and does not map .js to .ts; end relative imports in .ts."
+              },
+              {
+                "regex": "^(@node-effect/database|effect/sql)(/.*)?$",
+                "message": "Feature code uses application ports. Provide their adapters in the app's composition root (request-services-live.ts, worker-runtime.ts, command-services-live.ts)."
+              },
+              {
+                "regex": "^\\./(api|ui|features)/",
+                "message": "Import api/, ui/ and features from outside them through #src/api/index.ts, #src/ui/index.ts and #src/features/<feature>/index.ts."
+              },
+              {
+                "group": [
+                  "#src/**",
+                  "!#src/*/index.ts",
+                  "!#src/features/*/index.ts",
+                  "!#src/*/test/*.fixtures.ts"
+                ],
+                "message": "Import api/, ui/ or a feature from outside it only through its index.ts, such as #src/api/index.ts or #src/features/users/index.ts, and export what it shares from there. Inside one, import by a relative path. Tests may also import a layer's test/*.fixtures.ts."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["apps/web/src/ui/**"],
+      "rules": {
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^\\.{1,2}/.*\\.[cm]?jsx?$",
+                "message": "Node runs the .ts files directly and does not map .js to .ts; end relative imports in .ts."
+              },
+              {
+                "regex": "^(@node-effect/database|effect/sql)(/.*)?$",
+                "message": "Feature code uses application ports. Provide their adapters in the app's composition root (request-services-live.ts, worker-runtime.ts, command-services-live.ts)."
+              },
+              {
+                "regex": "^(#src/|(\\.\\./)+)(api|features)/",
+                "message": "ui/ holds view functions any feature can use, so it imports no API code and no feature: take what a view shows as arguments."
+              },
+              {
+                "regex": "^@node-effect/",
+                "message": "ui/ holds view functions any feature can use, so it knows no domain or API contract: take what a view shows as arguments."
+              },
+              {
+                "regex": "^(\\.\\./)+(app|main)\\.ts$",
+                "message": "Only the browser entry, main.ts, imports app.ts, and nothing imports main.ts."
+              },
+              {
+                "group": [
+                  "#src/**",
+                  "!#src/*/index.ts",
+                  "!#src/features/*/index.ts",
+                  "!#src/*/test/*.fixtures.ts"
+                ],
+                "message": "Import api/, ui/ or a feature from outside it only through its index.ts, such as #src/api/index.ts or #src/features/users/index.ts, and export what it shares from there. Inside one, import by a relative path. Tests may also import a layer's test/*.fixtures.ts."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["apps/web/src/api/**"],
+      "rules": {
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^\\.{1,2}/.*\\.[cm]?jsx?$",
+                "message": "Node runs the .ts files directly and does not map .js to .ts; end relative imports in .ts."
+              },
+              {
+                "regex": "^(@node-effect/database|effect/sql)(/.*)?$",
+                "message": "Feature code uses application ports. Provide their adapters in the app's composition root (request-services-live.ts, worker-runtime.ts, command-services-live.ts)."
+              },
+              {
+                "regex": "^(#src/|(\\.\\./)+)(ui|features)/",
+                "message": "api/ reaches the API and renders nothing: a feature's queries and Commands call it, and its views show the result."
+              },
+              {
+                "regex": "^effect/ui(/.*)?$",
+                "message": "api/ reaches the API and renders nothing: a feature's queries and Commands call it, and its views show the result."
+              },
+              {
+                "regex": "^(\\.\\./)+(app|main)\\.ts$",
+                "message": "Only the browser entry, main.ts, imports app.ts, and nothing imports main.ts."
+              },
+              {
+                "group": [
+                  "#src/**",
+                  "!#src/*/index.ts",
+                  "!#src/features/*/index.ts",
+                  "!#src/*/test/*.fixtures.ts"
+                ],
+                "message": "Import api/, ui/ or a feature from outside it only through its index.ts, such as #src/api/index.ts or #src/features/users/index.ts, and export what it shares from there. Inside one, import by a relative path. Tests may also import a layer's test/*.fixtures.ts."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["apps/web/src/features/**"],
+      "rules": {
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^\\.{1,2}/.*\\.[cm]?jsx?$",
+                "message": "Node runs the .ts files directly and does not map .js to .ts; end relative imports in .ts."
+              },
+              {
+                "regex": "^(@node-effect/database|effect/sql)(/.*)?$",
+                "message": "Feature code uses application ports. Provide their adapters in the app's composition root (request-services-live.ts, worker-runtime.ts, command-services-live.ts)."
+              },
+              {
+                "regex": "^#src/features/",
+                "message": "A feature imports no other feature. Move what two features share to api/ or ui/."
+              },
+              {
+                "regex": "^(\\.\\./)+(api|ui)/",
+                "message": "Import api/, ui/ and features from outside them through #src/api/index.ts, #src/ui/index.ts and #src/features/<feature>/index.ts."
+              },
+              {
+                "regex": "^(\\.\\./)+(app|main)\\.ts$",
+                "message": "Only the browser entry, main.ts, imports app.ts, and nothing imports main.ts."
+              },
+              {
+                "group": [
+                  "#src/**",
+                  "!#src/*/index.ts",
+                  "!#src/features/*/index.ts",
+                  "!#src/*/test/*.fixtures.ts"
+                ],
+                "message": "Import api/, ui/ or a feature from outside it only through its index.ts, such as #src/api/index.ts or #src/features/users/index.ts, and export what it shares from there. Inside one, import by a relative path. Tests may also import a layer's test/*.fixtures.ts."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
       "files": [
         "**/test/**",
         "**/*.test.ts",

@@ -1,16 +1,7 @@
-import { Context, Layer, Schema } from "effect";
+import { Schema } from "effect";
 import { HttpClientError } from "effect/http";
-import { HttpApiClient } from "effect/http-api";
 
-import { Api, PublicErrorEnvelope } from "@node-effect/api-contract";
-
-class ApiClient extends Context.Service<
-  ApiClient,
-  HttpApiClient.ForApi<typeof Api>
->()("@node-effect/web/ApiClient") {
-  static readonly layer = (baseUrl: URL) =>
-    Layer.effect(ApiClient, HttpApiClient.make(Api, { baseUrl }));
-}
+import { PublicErrorEnvelope } from "@node-effect/api-contract";
 
 const isPublicError = Schema.is(PublicErrorEnvelope);
 
@@ -46,4 +37,4 @@ const describeApiFailure = (failure: unknown): string => {
   return "The API sent an answer this page could not read";
 };
 
-export { ApiClient, describeApiFailure };
+export { describeApiFailure };

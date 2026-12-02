@@ -1,9 +1,8 @@
+import { ApiClient, describeApiFailure } from "#src/api/index.ts";
 import { Effect, Schema } from "effect";
 import { Query } from "effect/ui";
 
 import { CreateUserSchema, UserSchema } from "@node-effect/domain";
-
-import { ApiClient, describeApiFailure } from "../api-client.ts";
 
 const SavedUser = Schema.TaggedStruct("SavedUser", { user: UserSchema });
 
