@@ -1,4 +1,4 @@
-import { tw, withClasses } from "#ui/tw";
+import { tw, withClasses } from "#/ui/tw";
 import type { Html } from "effect/ui/html";
 
 const cardClasses = tw("rounded-xl border border-line bg-surface");

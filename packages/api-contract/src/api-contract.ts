@@ -1,5 +1,5 @@
-import { HealthApi } from "#health";
-import { UsersApi } from "#users";
+import { HealthApi } from "#/health";
+import { UsersApi } from "#/users";
 import { HttpApi, OpenApi } from "effect/http-api";
 
 const Api = HttpApi.make("Api")

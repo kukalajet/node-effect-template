@@ -1,6 +1,6 @@
-import { CreateUser, CreateUserFailed } from "#features/users/commands";
-import { SavedUser } from "#features/users/queries";
-import { EmailInput, NameInput, NewUserForm } from "#features/users/views";
+import { CreateUser, CreateUserFailed } from "#/features/users/commands";
+import { SavedUser } from "#/features/users/queries";
+import { EmailInput, NameInput, NewUserForm } from "#/features/users/views";
 import { assert, describe, it } from "@effect/vitest";
 import { Effect } from "effect";
 import { HtmlCommand } from "effect/ui/html";

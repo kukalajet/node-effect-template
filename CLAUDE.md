@@ -10,11 +10,11 @@ In `apps/web`, style elements with Tailwind utilities, each class list in
 `tw("…")`, and use the theme tokens in `src/styles.css` rather than raw colors.
 A view function more than one view uses goes in `src/ui/<name>/` with its tests,
 is exported from `src/ui/index.ts`, takes the caller's classes as an argument
-merged with `withClasses`, and is imported as `#ui`. A feature lives in
+merged with `withClasses`, and is imported as `#/ui`. A feature lives in
 `src/features/<feature>/`, its queries in `queries/`, its Commands in
 `commands/` and its other view functions in `views/`. From outside a layer,
-import it by its alias (`#api`, `#ui`, `#features/<feature>`); inside one,
-import its folders by theirs, such as `#ui/tw`.
+import it by its alias (`#/api`, `#/ui`, `#/features/<feature>`); inside one,
+import its folders by theirs, such as `#/ui/tw`.
 
 Put code where `ARCHITECTURE.md` says it belongs, and keep its dependency
 direction: routes, jobs and CLI commands use application ports, never database
@@ -23,10 +23,10 @@ adapters.
 Lint (`.oxlintrc.json`) also requires:
 
 - A folder exports what it shares from an `index.ts`, and code outside it
-  imports it by its alias, `#` and its path under `src/` (`#users`,
-  `#features/users/queries`), which each `package.json` maps to that `index.ts`.
-  No import path names `index.ts`. Relative imports are for the files of a
-  module's own folder and of the folders above it, and a test's
+  imports it by its alias, `#/` and its path under `src/` (`#/users`,
+  `#/features/users/queries`), which each `package.json` maps to that
+  `index.ts`. No import path names `index.ts`. Relative imports are for the
+  files of a module's own folder and of the folders above it, and a test's
   `test/*.fixtures.ts`. A package's root `index.ts` is the barrel of its `src/`.
 - One trailing `export { ... }` list per module: no inline `export const`,
   `function`, `class` or `type`, and a default export is

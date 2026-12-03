@@ -1,5 +1,5 @@
-import { Notice } from "#ui/notice";
-import { tw } from "#ui/tw";
+import { Notice } from "#/ui/notice";
+import { tw } from "#/ui/tw";
 import type { Renderer, Validation } from "effect/ui";
 import type { Html } from "effect/ui/html";
 

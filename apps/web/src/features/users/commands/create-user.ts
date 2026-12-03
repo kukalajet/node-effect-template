@@ -1,5 +1,5 @@
-import { ApiClient, describeApiFailure } from "#api";
-import { ListUsers, PendingUser, type UserRow } from "#features/users/queries";
+import { ApiClient, describeApiFailure } from "#/api";
+import { ListUsers, PendingUser, type UserRow } from "#/features/users/queries";
 import { Effect, Schema } from "effect";
 import { Command } from "effect/ui";
 

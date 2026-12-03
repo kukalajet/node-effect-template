@@ -4,4 +4,4 @@ export { databaseFailureRedaction } from "./src/error-diagnostics.ts";
 
 export { DatabaseLive, PgClientLive } from "./src/postgres.ts";
 
-export { UserRepositoryLive } from "#users";
+export { UserRepositoryLive } from "#/users";

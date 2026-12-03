@@ -1,5 +1,5 @@
-import { HealthHandlers } from "#health";
-import { UserHandlers } from "#users";
+import { HealthHandlers } from "#/health";
+import { UserHandlers } from "#/users";
 import { Effect, Layer } from "effect";
 import { HttpEffect, HttpRouter, HttpServerResponse } from "effect/http";
 import { HttpApiBuilder, HttpApiSwagger } from "effect/http-api";

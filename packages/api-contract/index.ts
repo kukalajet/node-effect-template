@@ -12,7 +12,7 @@ export {
   UnsupportedMediaTypeResponse,
 } from "./src/api-schemas.ts";
 
-export { HealthApi, LivenessResponse, ReadinessResponse } from "#health";
+export { HealthApi, LivenessResponse, ReadinessResponse } from "#/health";
 
 export { JsonBodyLimit, withJsonBodyLimit } from "./src/json-body-limit.ts";
 
@@ -24,4 +24,4 @@ export {
   UserNotFoundResponse,
   UserParams,
   UsersApi,
-} from "#users";
+} from "#/users";

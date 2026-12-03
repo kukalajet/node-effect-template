@@ -1,4 +1,4 @@
-import { usersCommand } from "#users";
+import { usersCommand } from "#/users";
 import { CliConfig, Command, GlobalFlag } from "effect/cli";
 
 const cli = Command.make("node-effect").pipe(

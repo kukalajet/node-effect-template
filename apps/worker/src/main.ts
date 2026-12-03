@@ -1,4 +1,4 @@
-import { workerJobs } from "#jobs";
+import { workerJobs } from "#/jobs";
 import { Effect } from "effect";
 
 import { AppConfig } from "@node-effect/config";

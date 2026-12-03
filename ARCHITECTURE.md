@@ -64,11 +64,11 @@ The rules behind the diagram are more important than the exact folders:
   imports `app.ts`, which mounts the features in `features/`, which reach the
   API through `api/` and render with `ui/`. `api/` renders nothing, `ui/` knows
   no API, domain or feature, and no feature imports another. From outside a
-  layer, code imports it by its alias, `#api`, `#ui` or `#features/<feature>`,
-  and inside one imports its folders by theirs, such as `#ui/tw` or
-  `#features/users/queries`. Within a feature, the page imports its queries,
-  Commands and views; a Command imports the query it patches, and a view takes
-  what it shows as arguments, importing only a query's types.
+  layer, code imports it by its alias, `#/api`, `#/ui` or
+  `#/features/<feature>`, and inside one imports its folders by theirs, such as
+  `#/ui/tw` or `#/features/users/queries`. Within a feature, the page imports
+  its queries, Commands and views; a Command imports the query it patches, and a
+  view takes what it shows as arguments, importing only a query's types.
 - The web server (`apps/web-server`) serves the web app's build and depends only
   on `config`, for its settings and logging. It imports no web app code: it
   serves the files `pnpm build:web` writes, and knows no database.
@@ -139,13 +139,13 @@ apps/
       main.ts                     # browser entry: finds the root, reads the API's URL, provides fetch
       app.ts                      # what mounts: the page, its fallback, the ApiClient its pages share
       styles.css                  # Tailwind, and the color tokens its utilities use
-      api/                        # reaching the API, imported as #api; renders nothing
+      api/                        # reaching the API, imported as #/api; renders nothing
         index.ts                  # what features and main.ts import
         api-client.ts             # ApiClient: the client the contract derives
         api-failure.ts            # describeApiFailure: a failed call as a sentence for the page
         runtime-config.ts         # the API's URL, read from /config.json before mounting
         test/                     # its tests; http-client.fixtures.ts: fake answers, ApiClient over them
-      ui/                         # view functions, imported as #ui; knows no API or feature
+      ui/                         # view functions, imported as #/ui; knows no API or feature
         index.ts                  # every component, for views to import from
         tw/                       # tw: a sorted class list; withClasses: a component's and its caller's
         button/                   # one folder per component: button.ts, index.ts and test/
@@ -684,10 +684,10 @@ root, intentionally needs them.
 
 Folders inside a package or app work the same way. A folder of modules exports
 what code outside it uses from an `index.ts`, and code outside the folder
-imports it by its alias: `#` and the folder's path under `src/`, such as
-`#users` in `apps/api/src/app.ts` or `#features/users/queries` in the web app.
+imports it by its alias: `#/` and the folder's path under `src/`, such as
+`#/users` in `apps/api/src/app.ts` or `#/features/users/queries` in the web app.
 Each package's `package.json` maps every alias with one entry,
-`"#*": "./src/*/index.ts"`, which Node, TypeScript and Vite all read, so no
+`"#/*": "./src/*/index.ts"`, which Node, TypeScript and Vite all read, so no
 import path names `index.ts`. Node runs the sources without a bundler and
 resolves neither a folder nor a path without its extension, so `./users` alone
 would not load.

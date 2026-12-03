@@ -1,5 +1,5 @@
-import type { UserRow } from "#features/users/queries";
-import { Card, MutedText, Notice, tw, withClasses } from "#ui";
+import type { UserRow } from "#/features/users/queries";
+import { Card, MutedText, Notice, tw, withClasses } from "#/ui";
 import { Option } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import type { Html } from "effect/ui/html";

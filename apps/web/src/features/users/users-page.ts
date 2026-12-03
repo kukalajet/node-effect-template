@@ -1,13 +1,13 @@
-import { CreateUser } from "#features/users/commands";
-import { ListUsers } from "#features/users/queries";
+import { CreateUser } from "#/features/users/commands";
+import { ListUsers } from "#/features/users/queries";
 import {
   EmailInput,
   NameInput,
   NewUserForm,
   NewUserFormView,
   UserList,
-} from "#features/users/views";
-import { Page, PageHeader } from "#ui";
+} from "#/features/users/views";
+import { Page, PageHeader } from "#/ui";
 import { Layer, Option, Schema } from "effect";
 import { Command, Component, type Renderer, UiSchema } from "effect/ui";
 import { Html, HtmlCommand } from "effect/ui/html";
