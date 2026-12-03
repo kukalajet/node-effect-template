@@ -9,9 +9,8 @@ import {
   persistenceFailureReport,
 } from "@node-effect/application";
 
-// The cause can carry SQL, parameters, and stored values, so only the safe
-// report reaches the log, the same one entry points log, and the response says
-// nothing about the failure.
+// The cause carries SQL and stored values: only the safe report is logged, and
+// the response says nothing.
 const logPersistenceFailure = (message: string, error: PersistenceFailure) =>
   Effect.logError(message).pipe(
     Effect.annotateLogs(persistenceFailureReport(error)),
@@ -22,7 +21,6 @@ const databaseFailure = (error: PersistenceFailure) =>
     Effect.andThen(Effect.fail(DatabaseErrorResponse.body)),
   );
 
-// A failed readiness check means the database cannot serve traffic: 503.
 const healthFailure = (error: PersistenceFailure) =>
   logPersistenceFailure("Database health check failed", error).pipe(
     Effect.andThen(Effect.fail(DatabaseUnavailableResponse.body)),

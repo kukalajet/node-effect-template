@@ -76,10 +76,8 @@ const joinBodyChunks = (body: CollectedBody): Uint8Array => {
   return bytes;
 };
 
-// Text that is not valid Unicode would be stored as U+FFFD, the replacement
-// character, so its body is refused: here rather than in each payload schema,
-// so that every string of every endpoint is covered. `fatal` makes bytes that
-// are not UTF-8 fail to decode.
+// Invalid UTF-8 would be stored as U+FFFD, so it is refused here, for every
+// string of every endpoint.
 const textDecoder = new TextDecoder("utf-8", { fatal: true });
 
 const decodeUtf8 = (bytes: Uint8Array) =>
@@ -88,9 +86,8 @@ const decodeUtf8 = (bytes: Uint8Array) =>
     catch: () => BadRequestResponse.body,
   });
 
-// A JSON.parse reviver. Valid UTF-8 can still spell a lone surrogate as an
-// escape, such as "\ud800", in a string or in a key. Throwing makes the body
-// invalid JSON.
+// Valid UTF-8 can still escape a lone surrogate, such as "\ud800", in a string
+// or a key.
 const requireWellFormedStrings = (key: string, value: unknown) => {
   const isWellFormed =
     key.isWellFormed() && (typeof value !== "string" || value.isWellFormed());
@@ -112,8 +109,7 @@ const jsonPayloadSchema = (endpoint: BodyEndpoint) => {
   return undefined;
 };
 
-// A contract without a JSON payload or a limit is a mistake in the code, so
-// reading its body dies, naming the endpoint.
+// A contract without a JSON payload or a limit is a bug, so this dies.
 const jsonBody = <Endpoint extends BodyEndpoint>(endpoint: Endpoint) => {
   const schema = jsonPayloadSchema(endpoint);
   const maxBytes = Context.getOption(endpoint.annotations, JsonBodyLimit);
@@ -164,11 +160,8 @@ type RawBodyRequest = {
   readonly payload?: never;
 };
 
-// Fails with the public 400, 413 or 415 body, so the endpoint must declare
-// PayloadTooLargeResponse and UnsupportedMediaTypeResponse and sit behind
-// RequestValidation, and leaving any of them out does not compile. Neither does
-// registering it with `handle` instead of `handleRaw`: HttpApi would read the
-// body first, without the limit.
+// An endpoint without the 413, the 415 or RequestValidation does not compile,
+// nor does `handle` in place of `handleRaw`: it reads the body with no limit.
 const jsonBodyHandler =
   <Request extends RawBodyRequest, A, E, R>(
     handler: (

@@ -41,8 +41,6 @@ const repositoryFailure = (operation: UserPersistenceFailure["operation"]) =>
     diagnostics: { reason: "ConnectionError", code: "ECONNREFUSED" },
   });
 
-// Records every insert and list limit, so a test can tell whether a request
-// got that far and what it asked for.
 const fakeRepository = (overrides: Partial<UserRepository["Service"]> = {}) => {
   const inserted: Array<unknown> = [];
   const listLimits: Array<number> = [];

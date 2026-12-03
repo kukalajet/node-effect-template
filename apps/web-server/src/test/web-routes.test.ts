@@ -7,7 +7,6 @@ import { HttpRouter } from "effect/http";
 
 import { WebRoutes } from "../web-routes.ts";
 
-// A stand-in for apps/web/dist: index.html and one hashed asset.
 const root = fileURLToPath(new URL("site", import.meta.url));
 const publicApiUrl = "https://api.example.com";
 

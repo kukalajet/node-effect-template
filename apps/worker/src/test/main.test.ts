@@ -5,9 +5,8 @@ import { fileURLToPath } from "node:url";
 
 import { assert, describe, it } from "@effect/vitest";
 
-// main.ts composes the polling worker the way once.ts composes a one-shot
-// pass, and only the process shows how its failures and signals end it.
-// Neither test needs PostgreSQL.
+// Only the process shows how failures and signals end it. Neither test needs
+// PostgreSQL.
 const mainPath = fileURLToPath(new URL("../main.ts", import.meta.url));
 
 describe("apps/worker/src/main.ts", () => {

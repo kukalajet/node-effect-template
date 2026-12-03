@@ -7,9 +7,8 @@ import { fileURLToPath } from "node:url";
 
 import { assert, describe, it } from "@effect/vitest";
 
-// main.ts alone turns off Effect's HTTP logger and runMain's own reporting.
-// With either back on, the process logs raw causes or every health probe while
-// each module's tests still pass, so these run main.ts as the process it is.
+// main.ts alone turns off Effect's HTTP logger and runMain's reporting, so
+// only running it as a process tests that.
 const mainPath = fileURLToPath(new URL("../main.ts", import.meta.url));
 
 // Only these variables, so neither the shell's LOG_LEVEL nor .env changes
@@ -114,8 +113,6 @@ describe("apps/api/src/main.ts", () => {
       ],
     );
 
-    // The access log's own path handling keeps the query string out of every
-    // line.
     assert.notInclude(api.lines.join("\n"), "QUERY_SENTINEL");
   });
 

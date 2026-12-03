@@ -1,8 +1,7 @@
 import { HttpRouter } from "effect/http";
 
-// Credentials are allowed for the session cookie the API will set. Effect's
-// HTTP client sends the caller's trace in `traceparent` and `b3`, which the API
-// continues.
+// Credentials for the session cookie the API will set; `traceparent` and `b3`
+// carry the caller's trace.
 const apiCors = (webOrigin: string) =>
   HttpRouter.cors({
     allowedOrigins: [webOrigin],

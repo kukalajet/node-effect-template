@@ -11,14 +11,11 @@ import { databaseFailure, healthFailure } from "../http-errors.ts";
 
 const sentinels = /SECRET_SENTINEL|SQL_SENTINEL|PARAM_SENTINEL/;
 
-// A persistence failure of the test's own, so the test does not depend on the
-// users example.
 class ProbeFailure extends Schema.TaggedError<ProbeFailure>()(
   "ProbeFailure",
   persistenceFailureFields(["read", "write"]),
 ) {}
 
-// A raw cause carrying what must never reach a log line.
 const sensitiveCause = () =>
   Object.assign(new Error("SECRET_SENTINEL"), {
     query: "select SQL_SENTINEL",

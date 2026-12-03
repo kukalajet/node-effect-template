@@ -13,10 +13,8 @@ import { TestConsole } from "effect/testing";
 
 import { CliConfigLive } from "../commands.ts";
 
-// What effect/cli needs to run a command that reads no file, starts no process,
-// prompts for nothing and watches no terminal size, as none here does, the
-// CLI's global flags, and a formatter without colors, so that what a command
-// prints does not depend on the terminal that runs the tests.
+// For commands that read no file, start no process and prompt for nothing.
+// Without colors, what a command prints does not depend on the terminal.
 const CliEnvironmentTest = Layer.mergeAll(
   FileSystem.layerNoop({}),
   Path.layer,
@@ -40,10 +38,8 @@ const CliEnvironmentTest = Layer.mergeAll(
   CliConfigLive,
 );
 
-// Runs `command` with `args` as main.ts runs the CLI's root command, and
-// returns how it ended and what it printed: one entry per line a command
-// printed, or per block of help or errors effect/cli printed. The command's
-// ports are the caller's to provide.
+// What it printed has one entry per line a command printed, or per block of
+// help or errors effect/cli printed.
 const runCommand = <Name extends string, Input, ContextInput, E, R>(
   command: Command.Command<Name, Input, ContextInput, E, R>,
   args: ReadonlyArray<string>,

@@ -10,8 +10,7 @@ import {
 
 import { reportWorkerFailure } from "./worker-errors.ts";
 
-// The adapters behind the worker's ports, and AppConfig, built once for both
-// PgClientLive and the program. Add the adapters a new job's ports need here.
+// provideMerge, so PgClientLive and the program share one AppConfig.
 const WorkerServicesLive = UserRepositoryLive.pipe(
   Layer.provide(DatabaseLive),
   Layer.provide(PgClientLive),
@@ -20,9 +19,8 @@ const WorkerServicesLive = UserRepositoryLive.pipe(
 
 type WorkerRequirements = Layer.Success<typeof WorkerServicesLive>;
 
-// Runs `program` as the process: 0 when it completes, 1 when it fails, 130
-// when SIGINT or SIGTERM interrupts it. reportWorkerFailure logs failures, so
-// the runtime's own reporting is off; it would log the raw cause.
+// Exits 0, 1, or 130 on SIGINT or SIGTERM. The runtime's reporting is off:
+// reportWorkerFailure logs failures, and it would log the raw cause.
 const runWorker = <E>(program: Effect.Effect<void, E, WorkerRequirements>) => {
   const worker = program.pipe(
     Effect.provide(WorkerServicesLive),

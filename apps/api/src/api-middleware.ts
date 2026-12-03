@@ -6,8 +6,7 @@ import {
   RequestValidation,
 } from "@node-effect/api-contract";
 
-// Request parts the client sent. The other kinds are failures to encode the
-// server's own response, which stay internal errors.
+// The other kinds fail to encode the server's own response: internal errors.
 const clientInputKinds = new Set<HttpApiError.HttpApiSchemaError["kind"]>([
   "Params",
   "Query",
