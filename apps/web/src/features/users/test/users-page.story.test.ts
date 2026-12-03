@@ -1,12 +1,12 @@
+import { CreateUser, CreateUserFailed } from "#features/users/commands";
+import { SavedUser } from "#features/users/queries";
+import { EmailInput, NameInput, NewUserForm } from "#features/users/views";
 import { assert, describe, it } from "@effect/vitest";
 import { Effect } from "effect";
 import { HtmlCommand } from "effect/ui/html";
 import { Story } from "effect/ui/testing";
 
-import { CreateUser, CreateUserFailed } from "../commands/index.ts";
-import { SavedUser } from "../queries/index.ts";
 import { UsersPageMessage, UsersPageNoDeps } from "../users-page.ts";
-import { EmailInput, NameInput, NewUserForm } from "../views/index.ts";
 
 const savedAda = {
   id: "0b6e7a8c-1d2f-4e3a-8b4c-5d6e7f8a9b0c",

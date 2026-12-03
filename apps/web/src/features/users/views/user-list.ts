@@ -1,9 +1,8 @@
-import { Card, MutedText, Notice, tw, withClasses } from "#src/ui/index.ts";
+import type { UserRow } from "#features/users/queries";
+import { Card, MutedText, Notice, tw, withClasses } from "#ui";
 import { Option } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import type { Html } from "effect/ui/html";
-
-import type { UserRow } from "../queries/index.ts";
 
 const createdAtFormat = new Intl.DateTimeFormat(undefined, {
   dateStyle: "medium",

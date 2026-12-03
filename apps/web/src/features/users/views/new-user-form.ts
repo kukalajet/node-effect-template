@@ -1,4 +1,4 @@
-import { Button, Card, Notice, TextField, tw } from "#src/ui/index.ts";
+import { Button, Card, Notice, TextField, tw } from "#ui";
 import { Validation } from "effect/ui";
 import { Html } from "effect/ui/html";
 

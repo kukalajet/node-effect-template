@@ -63,14 +63,12 @@ The rules behind the diagram are more important than the exact folders:
 - Inside the web app, code imports only downward: `main.ts`, the browser entry,
   imports `app.ts`, which mounts the features in `features/`, which reach the
   API through `api/` and render with `ui/`. `api/` renders nothing, `ui/` knows
-  no API, domain or feature, and no feature imports another. Every folder of
-  modules exports what it shares from an `index.ts`, and an import that enters a
-  folder goes through it: `#src/api/index.ts` from outside a layer,
-  `../queries/index.ts` inside one, where imports are relative. A module imports
-  the files of its own folder, and of the folders above it, directly. Within a
-  feature, the page imports its queries, Commands and views; a Command imports
-  the query it patches, and a view takes what it shows as arguments, importing
-  only a query's types.
+  no API, domain or feature, and no feature imports another. From outside a
+  layer, code imports it by its alias, `#api`, `#ui` or `#features/<feature>`,
+  and inside one imports its folders by theirs, such as `#ui/tw` or
+  `#features/users/queries`. Within a feature, the page imports its queries,
+  Commands and views; a Command imports the query it patches, and a view takes
+  what it shows as arguments, importing only a query's types.
 - The web server (`apps/web-server`) serves the web app's build and depends only
   on `config`, for its settings and logging. It imports no web app code: it
   serves the files `pnpm build:web` writes, and knows no database.
@@ -88,9 +86,10 @@ Lint enforces the part pnpm cannot. The API, the worker and the CLI depend on
 and commands import it too. Lint rejects imports of `@node-effect/database` and
 `effect/sql` in every folder under `apps/*/src/`, tests included; only the files
 directly in `src/` may import them. A composition root placed inside a feature
-folder needs its own override in `.oxlintrc.json`. In the web app, lint also
-rejects an import against its layers, or one that reaches past a folder's
-`index.ts`, with a message that says where the code belongs.
+folder needs its own override in `.oxlintrc.json`. Lint also rejects,
+everywhere, an import that enters a folder by relative path or names `index.ts`
+(see [Public imports](#public-imports)), and in the web app one against its
+layers, each with a message that says where the code belongs.
 
 ## Layout
 
@@ -140,13 +139,13 @@ apps/
       main.ts                     # browser entry: finds the root, reads the API's URL, provides fetch
       app.ts                      # what mounts: the page, its fallback, the ApiClient its pages share
       styles.css                  # Tailwind, and the color tokens its utilities use
-      api/                        # reaching the API, imported as #src/api/index.ts; renders nothing
+      api/                        # reaching the API, imported as #api; renders nothing
         index.ts                  # what features and main.ts import
         api-client.ts             # ApiClient: the client the contract derives
         api-failure.ts            # describeApiFailure: a failed call as a sentence for the page
         runtime-config.ts         # the API's URL, read from /config.json before mounting
         test/                     # its tests; http-client.fixtures.ts: fake answers, ApiClient over them
-      ui/                         # view functions, imported as #src/ui/index.ts; knows no API or feature
+      ui/                         # view functions, imported as #ui; knows no API or feature
         index.ts                  # every component, for views to import from
         tw/                       # tw: a sorted class list; withClasses: a component's and its caller's
         button/                   # one folder per component: button.ts, index.ts and test/
@@ -209,9 +208,10 @@ deploy/vps/                       # production Compose project and scripts
 tools/oxlint/anti-slop/           # vendored lint rules
 ```
 
-This is a guide, not a requirement to pre-create every possible file. Keep a
-small feature in one cohesive file until splitting it gives the code a clearer
-owner.
+A folder that code outside it imports also holds an `index.ts` (see
+[Public imports](#public-imports)); the tree leaves most of them out. This is a
+guide, not a requirement to pre-create every possible file. Keep a small feature
+in one cohesive file until splitting it gives the code a clearer owner.
 
 ## Package or folder?
 
@@ -640,7 +640,7 @@ Module mocking fails lint.
   page focuses.
 - **Database adapter unit tests** run the real Drizzle queries, row decoding,
   and error mapping against a fake `PgClient` (`pgClientLayer` and its
-  connections in `packages/database/src/test/pg-client.ts`).
+  connections in `packages/database/src/test/pg-client.fixtures.ts`).
 - **Configuration** in database tests comes from `testAppConfig(overrides)` in
   `packages/database/src/test/app-config.fixtures.ts`. It gives `appConfig`'s
   defaults, overridden by only the fields a test varies, and never reads the
@@ -681,6 +681,23 @@ Do not deep-import another package's `src/` files. Relative imports are for
 modules inside the same package or app, and end in `.ts`. Keep adapter-only
 details out of `index.ts` unless another boundary, such as an app composition
 root, intentionally needs them.
+
+Folders inside a package or app work the same way. A folder of modules exports
+what code outside it uses from an `index.ts`, and code outside the folder
+imports it by its alias: `#` and the folder's path under `src/`, such as
+`#users` in `apps/api/src/app.ts` or `#features/users/queries` in the web app.
+Each package's `package.json` maps every alias with one entry,
+`"#*": "./src/*/index.ts"`, which Node, TypeScript and Vite all read, so no
+import path names `index.ts`. Node runs the sources without a bundler and
+resolves neither a folder nor a path without its extension, so `./users` alone
+would not load.
+
+A module imports the files of its own folder, and of the folders above it, by
+relative path, and a test may also import a `test/*.fixtures.ts`. A package's
+root `index.ts` is the barrel of its `src/`: it imports the files directly in
+`src/`, and a folder under it by its alias. Lint enforces this in every package
+and app, and in `scripts/`, which imports workspace packages by name like any
+other code.
 
 ## Guardrails against accidental architecture
 

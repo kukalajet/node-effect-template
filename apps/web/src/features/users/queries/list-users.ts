@@ -1,4 +1,4 @@
-import { ApiClient, describeApiFailure } from "#src/api/index.ts";
+import { ApiClient, describeApiFailure } from "#api";
 import { Effect, Schema } from "effect";
 import { Query } from "effect/ui";
 

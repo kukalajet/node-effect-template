@@ -1,3 +1,5 @@
+import { HealthHandlers } from "#health";
+import { UserHandlers } from "#users";
 import { Effect, Layer } from "effect";
 import { HttpEffect, HttpRouter, HttpServerResponse } from "effect/http";
 import { HttpApiBuilder, HttpApiSwagger } from "effect/http-api";
@@ -7,9 +9,6 @@ import {
   InternalErrorResponse,
   NotFoundResponse,
 } from "@node-effect/api-contract";
-
-import { HealthHandlers } from "./health/routes.ts";
-import { UserHandlers } from "./users/routes.ts";
 
 // The server answers two errors by itself, outside any contract and without a
 // body: 404 for a request that matches no route, and 500 for a handler that

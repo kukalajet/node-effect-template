@@ -145,7 +145,7 @@ users `GET /users` returns and adds one with `POST /users`:
   until the API answers.
 - Views use Tailwind utilities, each class list in `tw("…")`, with the theme
   tokens in `src/styles.css`. Components that more than one view uses are in
-  `src/ui/`, imported from `#src/ui/index.ts`.
+  `src/ui/`, imported as `#ui`.
 - Its tests run the page on Effect UI's test host, without a browser.
 
 In production the page and the API have origins of their own, such as

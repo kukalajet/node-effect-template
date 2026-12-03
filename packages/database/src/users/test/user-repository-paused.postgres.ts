@@ -16,7 +16,7 @@ import {
   PgClientLive,
 } from "../../postgres.ts";
 import { testAppConfig } from "../../test/app-config.fixtures.ts";
-import { pausableProxy } from "../../test/pausable-proxy.ts";
+import { pausableProxy } from "../../test/pausable-proxy.fixtures.ts";
 import { UserRepositoryLive } from "../user-repository-live.ts";
 
 const statementTimeoutMs = 1000;

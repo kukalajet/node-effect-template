@@ -1,6 +1,5 @@
+import { tw, withClasses } from "#ui/tw";
 import type { Html } from "effect/ui/html";
-
-import { tw, withClasses } from "../tw/index.ts";
 
 const mutedTextClasses = tw("mt-1 text-muted");
 

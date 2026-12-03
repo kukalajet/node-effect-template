@@ -1,7 +1,6 @@
+import { MutedText } from "#ui/muted-text";
+import { tw, withClasses } from "#ui/tw";
 import type { Html } from "effect/ui/html";
-
-import { MutedText } from "../muted-text/index.ts";
-import { tw, withClasses } from "../tw/index.ts";
 
 const pageClasses = tw("mx-auto grid max-w-176 gap-6 px-4 py-12");
 

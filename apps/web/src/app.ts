@@ -1,6 +1,6 @@
-import { ApiClient } from "#src/api/index.ts";
-import { UsersPage } from "#src/features/users/index.ts";
-import { Notice, Page } from "#src/ui/index.ts";
+import { ApiClient } from "#api";
+import { UsersPage } from "#features/users";
+import { Notice, Page } from "#ui";
 import { Layer } from "effect";
 import { BrowserHost, type Html } from "effect/ui/html";
 

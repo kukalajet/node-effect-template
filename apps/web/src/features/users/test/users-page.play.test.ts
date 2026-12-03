@@ -1,7 +1,3 @@
-import {
-  apiClientOver,
-  jsonResponse,
-} from "#src/api/test/http-client.fixtures.ts";
 import { assert, describe, it } from "@effect/vitest";
 import { Context, type Duration, Effect, Layer, Schema } from "effect";
 import { HttpClient, type HttpClientRequest } from "effect/http";
@@ -16,6 +12,10 @@ import {
 } from "@node-effect/api-contract";
 import { CreateUserSchema } from "@node-effect/domain";
 
+import {
+  apiClientOver,
+  jsonResponse,
+} from "../../../api/test/http-client.fixtures.ts";
 import { UsersPage } from "../users-page.ts";
 
 // A user as the API sends it, its creation time encoded.

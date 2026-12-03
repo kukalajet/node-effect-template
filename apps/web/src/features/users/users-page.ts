@@ -1,19 +1,18 @@
-import { Page, PageHeader } from "#src/ui/index.ts";
-import { Layer, Option, Schema } from "effect";
-import { Command, Component, type Renderer, UiSchema } from "effect/ui";
-import { Html, HtmlCommand } from "effect/ui/html";
-
-import { CreateUserSchema, UserSchema } from "@node-effect/domain";
-
-import { CreateUser } from "./commands/index.ts";
-import { ListUsers } from "./queries/index.ts";
+import { CreateUser } from "#features/users/commands";
+import { ListUsers } from "#features/users/queries";
 import {
   EmailInput,
   NameInput,
   NewUserForm,
   NewUserFormView,
   UserList,
-} from "./views/index.ts";
+} from "#features/users/views";
+import { Page, PageHeader } from "#ui";
+import { Layer, Option, Schema } from "effect";
+import { Command, Component, type Renderer, UiSchema } from "effect/ui";
+import { Html, HtmlCommand } from "effect/ui/html";
+
+import { CreateUserSchema, UserSchema } from "@node-effect/domain";
 
 const emptyForm = NewUserForm.init({ displayName: "", email: "" });
 

@@ -1,6 +1,5 @@
+import { usersCommand } from "#users";
 import { CliConfig, Command, GlobalFlag } from "effect/cli";
-
-import { usersCommand } from "./users/commands.ts";
 
 // Every command the CLI runs, by group. Add a feature's group here;
 // CommandServicesLive must provide the adapters behind its ports.

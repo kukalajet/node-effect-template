@@ -1,10 +1,9 @@
-import { ApiClient, describeApiFailure } from "#src/api/index.ts";
+import { ApiClient, describeApiFailure } from "#api";
+import { ListUsers, PendingUser, type UserRow } from "#features/users/queries";
 import { Effect, Schema } from "effect";
 import { Command } from "effect/ui";
 
 import { CreateUserSchema, UserSchema } from "@node-effect/domain";
-
-import { ListUsers, PendingUser, type UserRow } from "../queries/index.ts";
 
 class CreateUserFailed extends Schema.TaggedError<CreateUserFailed>()(
   "CreateUserFailed",

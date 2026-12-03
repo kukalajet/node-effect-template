@@ -3,6 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "imports": {
+    "#*": "./src/*/index.ts"
+  },
   "dependencies": {
     "@effect/platform-node": "catalog:",
     "@node-effect/config": "workspace:*",

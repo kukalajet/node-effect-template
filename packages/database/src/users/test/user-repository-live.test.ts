@@ -16,7 +16,7 @@ import {
   connectionWithRows,
   pgClientLayer,
   stalledConnection,
-} from "../../test/pg-client.ts";
+} from "../../test/pg-client.fixtures.ts";
 import { UserRepositoryLive } from "../user-repository-live.ts";
 
 const repositoryWithRows = (rows: ReadonlyArray<ReadonlyArray<unknown>>) =>

@@ -1,4 +1,4 @@
-import { loadApiUrl } from "#src/api/index.ts";
+import { loadApiUrl } from "#api";
 import { BrowserRuntime } from "@effect/platform-browser";
 import { Effect, Layer } from "effect";
 import { FetchHttpClient } from "effect/http";
