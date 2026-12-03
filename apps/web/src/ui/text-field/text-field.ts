@@ -1,8 +1,8 @@
 import type { Renderer, Validation } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
-import { Notice } from "../notice/notice.ts";
-import { tw } from "../tw/tw.ts";
+import { Notice } from "../notice/index.ts";
+import { tw } from "../tw/index.ts";
 
 // The first error of a field whose mode lets it show one.
 const shownError = (field: Validation.Field<string>): string | undefined => {

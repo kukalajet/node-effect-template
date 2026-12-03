@@ -63,12 +63,14 @@ The rules behind the diagram are more important than the exact folders:
 - Inside the web app, code imports only downward: `main.ts`, the browser entry,
   imports `app.ts`, which mounts the features in `features/`, which reach the
   API through `api/` and render with `ui/`. `api/` renders nothing, `ui/` knows
-  no API, domain or feature, and no feature imports another. Code outside
-  `api/`, `ui/` or a feature imports it only through its `index.ts`, as
-  `#src/api/index.ts`, and code inside one imports its own modules by relative
-  path. Within a feature, the page imports its queries, Commands and views; a
-  Command imports the query it patches, and a view takes what it shows as
-  arguments, importing only a query's types.
+  no API, domain or feature, and no feature imports another. Every folder of
+  modules exports what it shares from an `index.ts`, and an import that enters a
+  folder goes through it: `#src/api/index.ts` from outside a layer,
+  `../queries/index.ts` inside one, where imports are relative. A module imports
+  the files of its own folder, and of the folders above it, directly. Within a
+  feature, the page imports its queries, Commands and views; a Command imports
+  the query it patches, and a view takes what it shows as arguments, importing
+  only a query's types.
 - The web server (`apps/web-server`) serves the web app's build and depends only
   on `config`, for its settings and logging. It imports no web app code: it
   serves the files `pnpm build:web` writes, and knows no database.
@@ -87,7 +89,7 @@ and commands import it too. Lint rejects imports of `@node-effect/database` and
 `effect/sql` in every folder under `apps/*/src/`, tests included; only the files
 directly in `src/` may import them. A composition root placed inside a feature
 folder needs its own override in `.oxlintrc.json`. In the web app, lint also
-rejects an import against its layers, or one that reaches past a layer's
+rejects an import against its layers, or one that reaches past a folder's
 `index.ts`, with a message that says where the code belongs.
 
 ## Layout
@@ -146,11 +148,11 @@ apps/
         test/                     # its tests; http-client.fixtures.ts: fake answers, ApiClient over them
       ui/                         # view functions, imported as #src/ui/index.ts; knows no API or feature
         index.ts                  # every component, for views to import from
-        tw/tw.ts                  # tw: a sorted class list; withClasses: a component's and its caller's
-        button/                   # one folder per component: button.ts and its test/
+        tw/                       # tw: a sorted class list; withClasses: a component's and its caller's
+        button/                   # one folder per component: button.ts, index.ts and test/
         text-field/               # likewise card/, muted-text/, notice/ and page/
         test/                     # view-scene.fixtures.ts: a view function in a scene, for the components' tests
-      features/                   # one folder per feature; none imports another
+      features/                   # one folder per feature; none imports another; each folder has an index.ts
         users/
           index.ts                # what app.ts imports: the page
           users-page.ts           # the page: its Model, update and view, and the layers it provides

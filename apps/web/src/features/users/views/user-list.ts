@@ -3,7 +3,7 @@ import { Option } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import type { Html } from "effect/ui/html";
 
-import type { UserRow } from "../queries/list-users.ts";
+import type { UserRow } from "../queries/index.ts";
 
 const createdAtFormat = new Intl.DateTimeFormat(undefined, {
   dateStyle: "medium",

@@ -4,7 +4,7 @@ import { Command } from "effect/ui";
 
 import { CreateUserSchema, UserSchema } from "@node-effect/domain";
 
-import { ListUsers, PendingUser, type UserRow } from "../queries/list-users.ts";
+import { ListUsers, PendingUser, type UserRow } from "../queries/index.ts";
 
 class CreateUserFailed extends Schema.TaggedError<CreateUserFailed>()(
   "CreateUserFailed",

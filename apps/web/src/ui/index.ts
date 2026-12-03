@@ -1,13 +1,13 @@
-export { Button } from "./button/button.ts";
+export { Button } from "./button/index.ts";
 
-export { Card } from "./card/card.ts";
+export { Card } from "./card/index.ts";
 
-export { MutedText } from "./muted-text/muted-text.ts";
+export { MutedText } from "./muted-text/index.ts";
 
-export { Notice } from "./notice/notice.ts";
+export { Notice } from "./notice/index.ts";
 
-export { Page, PageHeader } from "./page/page.ts";
+export { Page, PageHeader } from "./page/index.ts";
 
-export { TextField } from "./text-field/text-field.ts";
+export { TextField } from "./text-field/index.ts";
 
-export { tw, withClasses } from "./tw/tw.ts";
+export { tw, withClasses } from "./tw/index.ts";

@@ -290,6 +290,15 @@
                   "!#src/*/test/*.fixtures.ts"
                 ],
                 "message": "Import api/, ui/ or a feature from outside it only through its index.ts, such as #src/api/index.ts or #src/features/users/index.ts, and export what it shares from there. Inside one, import by a relative path. Tests may also import a layer's test/*.fixtures.ts."
+              },
+              {
+                "group": [
+                  "./[!.]*/**",
+                  "../**/[!.]*/*",
+                  "!**/index.ts",
+                  "!**/test/*.fixtures.ts"
+                ],
+                "message": "Import a folder through its index.ts, such as ../queries/index.ts, and export what it shares from there. A module imports the files of its own folder, and those above it, directly. Tests may also import a test/*.fixtures.ts."
               }
             ]
           }
@@ -331,6 +340,15 @@
                   "!#src/*/test/*.fixtures.ts"
                 ],
                 "message": "Import api/, ui/ or a feature from outside it only through its index.ts, such as #src/api/index.ts or #src/features/users/index.ts, and export what it shares from there. Inside one, import by a relative path. Tests may also import a layer's test/*.fixtures.ts."
+              },
+              {
+                "group": [
+                  "./[!.]*/**",
+                  "../**/[!.]*/*",
+                  "!**/index.ts",
+                  "!**/test/*.fixtures.ts"
+                ],
+                "message": "Import a folder through its index.ts, such as ../queries/index.ts, and export what it shares from there. A module imports the files of its own folder, and those above it, directly. Tests may also import a test/*.fixtures.ts."
               }
             ]
           }
@@ -372,6 +390,15 @@
                   "!#src/*/test/*.fixtures.ts"
                 ],
                 "message": "Import api/, ui/ or a feature from outside it only through its index.ts, such as #src/api/index.ts or #src/features/users/index.ts, and export what it shares from there. Inside one, import by a relative path. Tests may also import a layer's test/*.fixtures.ts."
+              },
+              {
+                "group": [
+                  "./[!.]*/**",
+                  "../**/[!.]*/*",
+                  "!**/index.ts",
+                  "!**/test/*.fixtures.ts"
+                ],
+                "message": "Import a folder through its index.ts, such as ../queries/index.ts, and export what it shares from there. A module imports the files of its own folder, and those above it, directly. Tests may also import a test/*.fixtures.ts."
               }
             ]
           }
@@ -413,6 +440,15 @@
                   "!#src/*/test/*.fixtures.ts"
                 ],
                 "message": "Import api/, ui/ or a feature from outside it only through its index.ts, such as #src/api/index.ts or #src/features/users/index.ts, and export what it shares from there. Inside one, import by a relative path. Tests may also import a layer's test/*.fixtures.ts."
+              },
+              {
+                "group": [
+                  "./[!.]*/**",
+                  "../**/[!.]*/*",
+                  "!**/index.ts",
+                  "!**/test/*.fixtures.ts"
+                ],
+                "message": "Import a folder through its index.ts, such as ../queries/index.ts, and export what it shares from there. A module imports the files of its own folder, and those above it, directly. Tests may also import a test/*.fixtures.ts."
               }
             ]
           }

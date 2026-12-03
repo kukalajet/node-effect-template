@@ -5,15 +5,15 @@ import { Html, HtmlCommand } from "effect/ui/html";
 
 import { CreateUserSchema, UserSchema } from "@node-effect/domain";
 
-import { CreateUser } from "./commands/create-user.ts";
-import { ListUsers } from "./queries/list-users.ts";
+import { CreateUser } from "./commands/index.ts";
+import { ListUsers } from "./queries/index.ts";
 import {
   EmailInput,
   NameInput,
   NewUserForm,
   NewUserFormView,
-} from "./views/new-user-form.ts";
-import { UserList } from "./views/user-list.ts";
+  UserList,
+} from "./views/index.ts";
 
 const emptyForm = NewUserForm.init({ displayName: "", email: "" });
 

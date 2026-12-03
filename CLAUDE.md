@@ -12,10 +12,10 @@ A view function more than one view uses goes in `src/ui/<name>/` with its tests,
 is exported from `src/ui/index.ts`, takes the caller's classes as an argument
 merged with `withClasses`, and is imported through `#src/ui/index.ts`. A feature
 lives in `src/features/<feature>/`, its queries in `queries/`, its Commands in
-`commands/` and its other view functions in `views/`. Code outside `api/`, `ui/`
-or a feature imports it only through its `index.ts` (`#src/api/index.ts`,
-`#src/features/users/index.ts`), and code inside one imports by relative path;
-lint enforces both.
+`commands/` and its other view functions in `views/`. Every folder of modules
+exports what it shares from an `index.ts`, and an import that enters a folder
+goes through it: `#src/api/index.ts` from outside a layer, `../queries/index.ts`
+inside one. Lint enforces this.
 
 Put code where `ARCHITECTURE.md` says it belongs, and keep its dependency
 direction: routes, jobs and CLI commands use application ports, never database
