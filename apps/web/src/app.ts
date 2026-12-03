@@ -13,8 +13,6 @@ const mountOptions: BrowserHost.MountOptions<Html.Elements> = {
     ),
 };
 
-// The app in `root`, its pages calling the API at `apiUrl`. Each page provides
-// its own queries and Commands; the client they call is the app's.
 const mountApp = (root: HTMLElement, apiUrl: URL) =>
   BrowserHost.mount(UsersPage, {}, root, mountOptions).pipe(
     Layer.provide(ApiClient.layer(apiUrl)),

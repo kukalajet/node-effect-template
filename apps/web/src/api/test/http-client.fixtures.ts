@@ -7,8 +7,6 @@ import {
 
 import { ApiClient } from "../api-client.ts";
 
-// An answer to `request` with `body` as sent, which need not be what
-// `contentType` says it is, as with a proxy's error page.
 const textResponse = (
   request: HttpClientRequest.HttpClientRequest,
   status: number,
@@ -26,8 +24,6 @@ const jsonResponse = (
   body: unknown,
 ) => textResponse(request, status, JSON.stringify(body), "application/json");
 
-// ApiClient as app.ts builds it, over `client` in place of the browser's
-// fetch.
 const apiClientOver = (client: HttpClient.HttpClient) =>
   ApiClient.layer(new URL("http://api.test")).pipe(
     Layer.provide(Layer.succeed(HttpClient.HttpClient, client)),
