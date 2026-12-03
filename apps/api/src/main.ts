@@ -6,16 +6,17 @@ import { Effect, Layer } from "effect";
 import { HttpRouter } from "effect/http";
 
 import { reportFailure } from "@node-effect/application";
-import { AppConfig, LoggingLive, webOriginConfig } from "@node-effect/config";
+import { AppConfig, LoggingLive } from "@node-effect/config";
 import { databaseFailureRedaction } from "@node-effect/database";
 
 import { accessLog } from "./access-log.ts";
 import { ApiRoutes } from "./app.ts";
-import { apiCors } from "./cors.ts";
 import { RequestServicesLive } from "./request-services-live.ts";
 
 // cloudflared keeps idle connections for 90 s. Node's 5 s default would close
-// sockets cloudflared still sends on, which it answers with a 502.
+// sockets cloudflared still sends on, which it answers with a 502. The tunnel
+// reaches Caddy, so this matters again only if the API gets a public hostname
+// of its own; Caddy keeps them for less (apps/web/Caddyfile).
 const cloudflaredIdleSocketMs = 90_000;
 const keepAliveTimeoutMs = cloudflaredIdleSocketMs + 5_000;
 
@@ -34,14 +35,9 @@ const HttpServerLive = Layer.unwrap(
   ),
 );
 
-const CorsLive = Layer.unwrap(Effect.map(webOriginConfig, apiCors));
-
 // accessLog replaces Effect's logger; test/main.test.ts checks it stays off.
 const ServerLive = HttpRouter.serve(
-  Layer.mergeAll(
-    ApiRoutes.pipe(HttpRouter.provideRequest(RequestServicesLive)),
-    CorsLive,
-  ),
+  ApiRoutes.pipe(HttpRouter.provideRequest(RequestServicesLive)),
   { disableLogger: true, middleware: accessLog },
 ).pipe(Layer.provide(HttpServerLive), Layer.provide(AppConfig.layer));
 

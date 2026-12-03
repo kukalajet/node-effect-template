@@ -16,7 +16,6 @@ const mainPath = fileURLToPath(new URL("../main.ts", import.meta.url));
 const apiEnv = {
   API_HOST: "127.0.0.1",
   DATABASE_URL: "postgresql://app@127.0.0.1:1/app",
-  WEB_ORIGIN: "http://localhost:5173",
 };
 
 const listeningPattern = /^Listening on (?<origin>http:\/\/\S+)$/;

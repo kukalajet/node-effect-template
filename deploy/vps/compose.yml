@@ -35,8 +35,6 @@ x-app: &app
     WORKER_POLL_INTERVAL_MS: ${WORKER_POLL_INTERVAL_MS:-5000}
     WORKER_PASS_TIMEOUT_MS: ${WORKER_PASS_TIMEOUT_MS:-60000}
     LOG_LEVEL: ${LOG_LEVEL:-Info}
-    # The API allows cross-origin requests from the web app's origin only.
-    WEB_ORIGIN: ${WEB_ORIGIN:?Set it in .env}
 
 # Memory limits are ceilings, not reservations, so one runaway process cannot
 # take the database down with it. Size them to the host.
@@ -109,20 +107,16 @@ services:
   # Replaces x-app's environment, so it gets no database URL.
   web:
     <<: *app
-    command: ["node", "apps/web-server/src/main.ts"]
+    command: ["caddy", "run", "--config", "apps/web/Caddyfile"]
     stop_grace_period: 15s
     mem_limit: 256m
-    environment:
-      WEB_HOST: 0.0.0.0
-      WEB_PORT: "8080"
-      PUBLIC_API_URL: ${PUBLIC_API_URL:?Set it in .env}
-      LOG_LEVEL: ${LOG_LEVEL:-Info}
+    environment: {}
     healthcheck:
       test:
         - CMD
         - node
         - -e
-        - "fetch('http://127.0.0.1:8080/config.json').then((response) =>
+        - "fetch('http://127.0.0.1:8080/').then((response) =>
           process.exit(response.ok ? 0 : 1), () => process.exit(1))"
       interval: 10s
       timeout: 3s
@@ -151,8 +145,8 @@ services:
       postgresql:
         condition: service_healthy
 
-  # The only public ingress: an outbound Cloudflare Tunnel whose public
-  # hostnames point at http://api:8000 and http://web:8080.
+  # The only public ingress: an outbound Cloudflare Tunnel whose one public
+  # hostname points at http://web:8080, which forwards /api to the API.
   cloudflared:
     image: cloudflare/cloudflared:2026.10.4@sha256:c6c7ae1d5dfdcb094ad344ed68ccffc26635c9c6be80965664c33baf064b0515
     command: ["tunnel", "--no-autoupdate", "run"]
