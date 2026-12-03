@@ -7,8 +7,7 @@ class DatabaseHealthError extends Schema.TaggedError<DatabaseHealthError>()(
   persistenceFailureFields(["check"]),
 ) {}
 
-// Whether the database answers at all, for readiness. It belongs to no feature,
-// so no repository has to carry it.
+// It belongs to no feature, so no repository has to carry it.
 class DatabaseHealth extends Context.Service<
   DatabaseHealth,
   {

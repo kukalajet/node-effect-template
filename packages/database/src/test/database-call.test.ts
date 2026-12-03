@@ -8,8 +8,6 @@ import { persistenceFailureFields } from "@node-effect/application";
 
 import { databaseCalls } from "../database-call.ts";
 
-// A persistence failure of the test's own, so the test does not depend on the
-// users example.
 class ProbeFailure extends Schema.TaggedError<ProbeFailure>()(
   "ProbeFailure",
   persistenceFailureFields(["read", "write"]),

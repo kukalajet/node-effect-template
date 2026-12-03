@@ -120,9 +120,8 @@ describe("migration failure reporting", () => {
   );
 });
 
-// migrate.ts is where its layers, the migration reporter, LoggingLive and
-// runMain's settings meet, and only the process shows how they combine, so
-// these run it as one. Neither needs PostgreSQL.
+// Only the process shows how migrate.ts's parts fit together. Neither test
+// needs PostgreSQL.
 const migratePath = fileURLToPath(new URL("../migrate.ts", import.meta.url));
 
 // Port 1 refuses connections at once; the password must never reach the log.

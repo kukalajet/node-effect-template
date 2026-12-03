@@ -11,8 +11,7 @@ type FailureProps<Operation extends string> = {
   readonly diagnostics: ReturnType<typeof diagnosticsFromCause>;
 };
 
-// Which domain error a unique violation on each named constraint means, such
-// as UserAlreadyExists for the users table's email constraint.
+// By constraint name, such as the users email constraint's UserAlreadyExists.
 type UniqueViolations = Readonly<Record<string, () => unknown>>;
 
 type NoUniqueViolations = Readonly<Record<never, never>>;
@@ -24,8 +23,7 @@ type CallOptions<Map extends UniqueViolations> = {
 };
 
 type OneOptions<Map extends UniqueViolations, Missing> = CallOptions<Map> & {
-  // The domain error a missing row means, such as UserNotFound. Without it, a
-  // missing row is a persistence failure.
+  // Without it, a missing row is a persistence failure.
   readonly onMissing?: () => Missing;
 };
 
@@ -45,13 +43,11 @@ const mappedUniqueViolation = <Map extends UniqueViolations>(
   return onUniqueViolation[reason.constraint]?.() as MappedError<Map>;
 };
 
-// Drizzle returns the rows of every query as an array.
 const isEmptyResult = (result: unknown) =>
   Array.isArray(result) && result.length === 0;
 
-// The timeout is required because PostgreSQL's own limits cannot fire when the
-// server stops answering (see databaseCallTimeout); repositories get that
-// limit from repositoryCalls, and readiness passes a shorter one of its own.
+// The timeout is required: PostgreSQL's own limits cannot fire when the server
+// stops answering (see databaseCallTimeout).
 const databaseCalls = <Operation extends string, Failure>(
   FailureClass: new (props: FailureProps<Operation>) => Failure,
   timeout: Duration.Input,
@@ -158,9 +154,6 @@ const databaseCalls = <Operation extends string, Failure>(
   return { many, one, run };
 };
 
-// How a repository calls the database: `databaseCalls` bounded by the longest
-// the configured statement timeout and the pool wait allow, so a feature
-// adapter needs neither the configuration nor the limit's formula.
 const repositoryCalls = <Operation extends string, Failure>(
   FailureClass: new (props: FailureProps<Operation>) => Failure,
 ) =>

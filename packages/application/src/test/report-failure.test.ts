@@ -8,8 +8,6 @@ import {
 
 const sentinels = /SECRET_SENTINEL|SQL_SENTINEL|PARAM_SENTINEL/;
 
-// A persistence failure of the test's own, so the test does not depend on the
-// users example.
 class ProbeFailure extends Schema.TaggedError<ProbeFailure>()(
   "ProbeFailure",
   persistenceFailureFields(["read", "write"]),

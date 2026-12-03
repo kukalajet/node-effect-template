@@ -24,10 +24,6 @@ const migrateDatabase = (migrationsSchema = drizzleKitMigrationsSchema) =>
     migrate(database, { migrationsFolder, migrationsSchema, migrationsTable }),
   );
 
-// Database causes can carry SQL and stored values, so they are reported by
-// their safe diagnostics, also when one arrives as a defect because a
-// finalizer died after the migration failed. Other failures, such as missing
-// configuration, keep their details.
 const reportMigrationFailure = reportFailure(
   "Database migration failed",
   databaseFailureRedaction,

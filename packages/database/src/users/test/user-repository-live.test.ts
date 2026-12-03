@@ -38,8 +38,6 @@ const stalledRepository = UserRepositoryLive.pipe(
 
 const stalledCallLimitMs = 8000;
 
-// A database that fails every query as PostgreSQL does when an insert breaks
-// the unique constraint named `constraint`.
 const repositoryViolating = (constraint: string) =>
   UserRepositoryLive.pipe(
     Layer.provide(DatabaseLive),

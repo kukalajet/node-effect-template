@@ -63,9 +63,7 @@ const testSchema = (schemaName: string, statements: ReadonlyArray<string>) =>
     ),
   );
 
-// A schema of its own for one test, on `pgClient`. Provides `Database`, the
-// `SqlClient` it runs on, so a test can arrange and inspect rows directly, and
-// the `AppConfig` both read.
+// Provides the SqlClient too, so a test can arrange and inspect rows directly.
 const testDatabase = (
   statements: ReadonlyArray<string>,
   pgClient: typeof PgClientLive,

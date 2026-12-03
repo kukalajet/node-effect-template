@@ -31,14 +31,12 @@ const appConfig = Config.all({
   ).pipe(Config.withDefault(60_000)),
 });
 
-// The settings `appConfig` reads, so a new setting is added there only.
 // `Config.all` drops `readonly` from its result; the service keeps it.
 class AppConfig extends Context.Service<
   AppConfig,
   Readonly<Config.Success<typeof appConfig>>
 >()("@node-effect/config/AppConfig") {
-  // Reads `process.env` through the default ConfigProvider. Tests and tools
-  // can replace the provider with `ConfigProvider.layer`.
+  // Tests replace `process.env` with `ConfigProvider.layer`.
   static readonly layer = Layer.effect(AppConfig, appConfig);
 }
 
