@@ -12,9 +12,7 @@ import { Api } from "@node-effect/api-contract";
 
 type MatchedRoute = { readonly method: string; readonly path: string };
 
-// Records the route the router matched for each request, keyed by the web
-// request, so the contract check finds the endpoint that answered without a
-// precedence rule of its own.
+// The router's own match, so the contract check needs no precedence rule.
 const recordMatchedRoutes = (matched: WeakMap<object, MatchedRoute>) =>
   HttpRouter.middleware((httpEffect) =>
     Effect.gen(function* () {
@@ -65,8 +63,6 @@ const declaredResponseSchemas = <
   return schemas;
 };
 
-// A JSON body matches when it is a valid JSON encoding of the schema, which is
-// what HttpApi writes; a no-content schema matches an empty body.
 const bodyMatches = (schema: Schema.Top, text: string) => {
   if (HttpApiSchema.isNoContent(schema.ast)) return text === "";
   if (text === "") return false;
@@ -95,10 +91,7 @@ const assertContractResponse = async <
   );
 };
 
-// Serves one group of the API, as a test file states once. `serve(services)`
-// provides the services its handlers read per request and returns a server
-// whose `fetch` checks every response against the group's contract. The server
-// is disposed when the test finishes.
+// Its `fetch` checks every response against the group's contract.
 const serveGroup =
   <Group extends HttpApiGroup.Constraint, Services = never>(
     group: Group,

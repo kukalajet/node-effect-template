@@ -1,7 +1,6 @@
 import { Cause, Effect, Schedule } from "effect";
 
 type WorkerJob = {
-  // Names the job in its pass timeout's TimeoutError.
   readonly name: string;
   readonly pass: () => Effect.Effect<void, unknown, unknown>;
 };
@@ -18,12 +17,9 @@ type JobsRun<Jobs extends JobTable> = Effect.Effect<
   Effect.Services<JobPass<Jobs>>
 >;
 
-// A pass that never finishes would stall its loop without failing the worker,
-// so nothing would restart it. Past `timeoutMs` the pass is interrupted, so its
-// open transaction never commits, and fails with a TimeoutError that names the
-// job. Passes stay interruptible, so SIGTERM stops one too. Either waits for
-// the interrupted pass to finish: a query in flight takes the driver up to 5
-// seconds to cancel when the server does not answer.
+// A pass that never finishes would stall its loop, and nothing would restart
+// it. Interrupted, its transaction never commits; a query in flight can take
+// the driver 5 s to cancel.
 const runJobPass = (job: WorkerJob, timeoutMs: number) =>
   job.pass().pipe(
     Effect.timeoutOrElse({
@@ -37,8 +33,6 @@ const runJobPass = (job: WorkerJob, timeoutMs: number) =>
     }),
   );
 
-// One pass of every job, in order; the first failure ends it, so later jobs do
-// not run.
 // SAFETY: every pass run here comes from `jobs`, so what it fails with and what
 // it needs belong to JobsRun<Jobs>; typing a job as WorkerJob only forgets
 // which job it was.
@@ -50,11 +44,9 @@ const runJobsOnce = <const Jobs extends JobTable>(
     discard: true,
   }).pipe(Effect.withSpan("Worker.runJobsOnce")) as JobsRun<Jobs>;
 
-// Each job polls on its own loop, so a slow job never delays another. A loop
-// waits `intervalMs` after a pass finishes, so passes of one job never overlap.
-// The first failure interrupts every loop and fails the worker; the process
-// supervisor (Compose `restart: unless-stopped`) starts it again. The loops run
-// outside any span, so each pass starts a trace of its own.
+// A loop per job, so a slow job delays no other. The first failure fails the
+// worker, which Compose's `restart: unless-stopped` starts again. Outside any
+// span, so each pass starts its own trace.
 // SAFETY: as in runJobsOnce, every pass run here comes from `jobs`.
 const pollJobs = <const Jobs extends JobTable>(
   jobs: Jobs,

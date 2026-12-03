@@ -12,8 +12,6 @@ const sentinels = /SECRET_SENTINEL|SQL_SENTINEL|PARAM_SENTINEL/;
 const traceIdPattern = /^[0-9a-f]{32}$/;
 const spanIdPattern = /^[0-9a-f]{16}$/;
 
-// A persistence failure of the test's own, so the test does not depend on the
-// users example.
 class ProbeFailure extends Schema.TaggedError<ProbeFailure>()(
   "ProbeFailure",
   persistenceFailureFields(["read", "write"]),
@@ -51,8 +49,6 @@ const Routes = Layer.mergeAll(
   HttpRouter.add("GET", "/bug", Effect.die(new Error("UNEXPECTED_DEFECT"))),
 );
 
-// Serves Routes behind the access log, logging with LoggingLive at its
-// default level to a TestConsole, and returns the JSON lines.
 const linesFor = (requests: ReadonlyArray<Request>) =>
   Effect.gen(function* () {
     const testConsole = yield* TestConsole.make;

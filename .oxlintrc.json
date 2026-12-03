@@ -65,7 +65,14 @@
     "typescript/no-namespace": "error",
     "typescript/no-non-null-assertion": "error",
     "unicorn/no-abusive-eslint-disable": "error",
-    "import/extensions": ["error", "always", { "ignorePackages": true }],
+    "import/extensions": [
+      "error",
+      "always",
+      {
+        "ignorePackages": true,
+        "pathGroupOverrides": [{ "pattern": "#/**", "action": "ignore" }]
+      }
+    ],
     "eslint/no-restricted-imports": [
       "error",
       {
@@ -73,6 +80,14 @@
           {
             "regex": "^\\.{1,2}/.*\\.[cm]?jsx?$",
             "message": "Node runs the .ts files directly and does not map .js to .ts; end relative imports in .ts."
+          },
+          {
+            "group": ["./[!.]*/**", "../**/[!.]*/*", "!**/test/*.fixtures.ts"],
+            "message": "Import a folder by its alias, #/ and its path under src/, such as #/users: package.json maps it to the folder's index.ts. Relative imports are for the files of a module's own folder and of the folders above it; a test may also import a test/*.fixtures.ts."
+          },
+          {
+            "regex": "(^|/)index\\.ts$",
+            "message": "Leave index.ts out of import paths: import a folder by its alias, such as #/users, which package.json maps to the folder's index.ts."
           }
         ]
       }
@@ -257,6 +272,223 @@
               {
                 "regex": "^(@node-effect/database|effect/sql)(/.*)?$",
                 "message": "Feature code uses application ports. Provide their adapters in the app's composition root (request-services-live.ts, worker-runtime.ts, command-services-live.ts)."
+              },
+              {
+                "group": [
+                  "./[!.]*/**",
+                  "../**/[!.]*/*",
+                  "!**/test/*.fixtures.ts"
+                ],
+                "message": "Import a folder by its alias, #/ and its path under src/, such as #/users: package.json maps it to the folder's index.ts. Relative imports are for the files of a module's own folder and of the folders above it; a test may also import a test/*.fixtures.ts."
+              },
+              {
+                "regex": "(^|/)index\\.ts$",
+                "message": "Leave index.ts out of import paths: import a folder by its alias, such as #/users, which package.json maps to the folder's index.ts."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["apps/web/src/*.ts"],
+      "rules": {
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^\\.{1,2}/.*\\.[cm]?jsx?$",
+                "message": "Node runs the .ts files directly and does not map .js to .ts; end relative imports in .ts."
+              },
+              {
+                "regex": "^(@node-effect/database|effect/sql)(/.*)?$",
+                "message": "Feature code uses application ports. Provide their adapters in the app's composition root (request-services-live.ts, worker-runtime.ts, command-services-live.ts)."
+              },
+              {
+                "regex": "^#/(api|ui)/",
+                "message": "From outside a layer, import it by its own alias: #/api, #/ui or #/features/<feature>, never a folder inside it."
+              },
+              {
+                "regex": "^#/features/[^/]+/",
+                "message": "From outside a layer, import it by its own alias: #/api, #/ui or #/features/<feature>, never a folder inside it."
+              },
+              {
+                "group": [
+                  "./[!.]*/**",
+                  "../**/[!.]*/*",
+                  "!**/test/*.fixtures.ts"
+                ],
+                "message": "Import a folder by its alias, #/ and its path under src/, such as #/users: package.json maps it to the folder's index.ts. Relative imports are for the files of a module's own folder and of the folders above it; a test may also import a test/*.fixtures.ts."
+              },
+              {
+                "regex": "(^|/)index\\.ts$",
+                "message": "Leave index.ts out of import paths: import a folder by its alias, such as #/users, which package.json maps to the folder's index.ts."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["apps/web/src/ui/**"],
+      "rules": {
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^\\.{1,2}/.*\\.[cm]?jsx?$",
+                "message": "Node runs the .ts files directly and does not map .js to .ts; end relative imports in .ts."
+              },
+              {
+                "regex": "^(@node-effect/database|effect/sql)(/.*)?$",
+                "message": "Feature code uses application ports. Provide their adapters in the app's composition root (request-services-live.ts, worker-runtime.ts, command-services-live.ts)."
+              },
+              {
+                "regex": "^#/(api|features)(/|$)",
+                "message": "ui/ holds view functions any feature can use, so it imports no API code and no feature: take what a view shows as arguments."
+              },
+              {
+                "regex": "^@node-effect/",
+                "message": "ui/ holds view functions any feature can use, so it knows no domain or API contract: take what a view shows as arguments."
+              },
+              {
+                "regex": "^#/ui$",
+                "message": "#/ui is for code outside ui/. Inside it, import a component's folder, such as #/ui/tw."
+              },
+              {
+                "regex": "^(\\.\\./)+(app|main)\\.ts$",
+                "message": "Only the browser entry, main.ts, imports app.ts, and nothing imports main.ts."
+              },
+              {
+                "group": [
+                  "./[!.]*/**",
+                  "../**/[!.]*/*",
+                  "!**/test/*.fixtures.ts"
+                ],
+                "message": "Import a folder by its alias, #/ and its path under src/, such as #/users: package.json maps it to the folder's index.ts. Relative imports are for the files of a module's own folder and of the folders above it; a test may also import a test/*.fixtures.ts."
+              },
+              {
+                "regex": "(^|/)index\\.ts$",
+                "message": "Leave index.ts out of import paths: import a folder by its alias, such as #/users, which package.json maps to the folder's index.ts."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["apps/web/src/api/**"],
+      "rules": {
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^\\.{1,2}/.*\\.[cm]?jsx?$",
+                "message": "Node runs the .ts files directly and does not map .js to .ts; end relative imports in .ts."
+              },
+              {
+                "regex": "^(@node-effect/database|effect/sql)(/.*)?$",
+                "message": "Feature code uses application ports. Provide their adapters in the app's composition root (request-services-live.ts, worker-runtime.ts, command-services-live.ts)."
+              },
+              {
+                "regex": "^#/(ui|features)(/|$)",
+                "message": "api/ reaches the API and renders nothing: a feature's queries and Commands call it, and its views show the result."
+              },
+              {
+                "regex": "^effect/ui(/.*)?$",
+                "message": "api/ reaches the API and renders nothing: a feature's queries and Commands call it, and its views show the result."
+              },
+              {
+                "regex": "^(\\.\\./)+(app|main)\\.ts$",
+                "message": "Only the browser entry, main.ts, imports app.ts, and nothing imports main.ts."
+              },
+              {
+                "group": [
+                  "./[!.]*/**",
+                  "../**/[!.]*/*",
+                  "!**/test/*.fixtures.ts"
+                ],
+                "message": "Import a folder by its alias, #/ and its path under src/, such as #/users: package.json maps it to the folder's index.ts. Relative imports are for the files of a module's own folder and of the folders above it; a test may also import a test/*.fixtures.ts."
+              },
+              {
+                "regex": "(^|/)index\\.ts$",
+                "message": "Leave index.ts out of import paths: import a folder by its alias, such as #/users, which package.json maps to the folder's index.ts."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["apps/web/src/features/**"],
+      "rules": {
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^\\.{1,2}/.*\\.[cm]?jsx?$",
+                "message": "Node runs the .ts files directly and does not map .js to .ts; end relative imports in .ts."
+              },
+              {
+                "regex": "^(@node-effect/database|effect/sql)(/.*)?$",
+                "message": "Feature code uses application ports. Provide their adapters in the app's composition root (request-services-live.ts, worker-runtime.ts, command-services-live.ts)."
+              },
+              {
+                "regex": "^#/features/[^/]+$",
+                "message": "A feature imports no other feature. Move what two features share to api/ or ui/. Inside a feature, import its folders, such as #/features/users/queries."
+              },
+              {
+                "regex": "^#/(api|ui)/",
+                "message": "From outside a layer, import it by its own alias: #/api, #/ui or #/features/<feature>, never a folder inside it."
+              },
+              {
+                "regex": "^(\\.\\./)+(app|main)\\.ts$",
+                "message": "Only the browser entry, main.ts, imports app.ts, and nothing imports main.ts."
+              },
+              {
+                "group": [
+                  "./[!.]*/**",
+                  "../**/[!.]*/*",
+                  "!**/test/*.fixtures.ts"
+                ],
+                "message": "Import a folder by its alias, #/ and its path under src/, such as #/users: package.json maps it to the folder's index.ts. Relative imports are for the files of a module's own folder and of the folders above it; a test may also import a test/*.fixtures.ts."
+              },
+              {
+                "regex": "(^|/)index\\.ts$",
+                "message": "Leave index.ts out of import paths: import a folder by its alias, such as #/users, which package.json maps to the folder's index.ts."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["packages/*/index.ts"],
+      "rules": {
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^\\.{1,2}/.*\\.[cm]?jsx?$",
+                "message": "Node runs the .ts files directly and does not map .js to .ts; end relative imports in .ts."
+              },
+              {
+                "group": [
+                  "./[!.]*/**",
+                  "../**/[!.]*/*",
+                  "!**/test/*.fixtures.ts",
+                  "!./src/*"
+                ],
+                "message": "A package's index.ts is the barrel of its src/: it imports the files directly in src/, and a folder under src/ by its alias, such as #/users."
+              },
+              {
+                "regex": "(^|/)index\\.ts$",
+                "message": "Leave index.ts out of import paths: import a folder by its alias, such as #/users, which package.json maps to the folder's index.ts."
               }
             ]
           }

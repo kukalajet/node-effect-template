@@ -7,20 +7,16 @@ import {
 } from "effect/http";
 
 type WebRoutesOptions = {
-  // The built web app: apps/web/dist.
   readonly root: string;
   readonly publicApiUrl: string;
 };
 
-// Vite names every file under assets/ by a hash of its content, so a file
-// there never changes and browsers keep it for a year. Every other file, and
-// index.html above all, is checked again on each load, so a release reaches
-// the next page load.
+// Vite names files under assets/ by a hash of their content, so they never
+// change. Anything else, index.html above all, is checked on each load, so a
+// release shows on the next one.
 const immutable = "public, max-age=31536000, immutable";
 const revalidate = "no-cache";
 
-// The page loads only its own scripts, styles and images, and calls only its
-// own origin, for /config.json, and the API. No other site may frame it.
 const contentSecurityPolicy = (apiOrigin: string) =>
   [
     "default-src 'none'",
@@ -48,8 +44,6 @@ const cacheControlFor = (url: string) => {
   return revalidate;
 };
 
-// Sets the security headers on every response, the 404s included, and the
-// cache policy on every response that has none.
 const responseHeaders = (apiOrigin: string) =>
   HttpRouter.middleware(
     HttpEffect.withPreResponseHandler((request, response) => {
@@ -73,8 +67,7 @@ const responseHeaders = (apiOrigin: string) =>
     { global: true },
   );
 
-// The settings the page reads before it mounts, so one build runs against any
-// API. A dev server answers this path from apps/web/public instead.
+// A dev server answers this path from apps/web/public instead.
 const runtimeConfig = (publicApiUrl: string) =>
   HttpRouter.add(
     "GET",
@@ -85,8 +78,6 @@ const runtimeConfig = (publicApiUrl: string) =>
     ),
   );
 
-// A path with no file extension that accepts HTML gets index.html, so a link
-// to any page of the app loads it.
 const staticFiles = (root: string) =>
   HttpStaticServer.layer({ root, spa: true });
 

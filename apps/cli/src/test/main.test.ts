@@ -7,11 +7,8 @@ import { assert, describe, it } from "@effect/vitest";
 
 import packageJson from "../../package.json" with { type: "json" };
 
-// main.ts is where the commands, their services, the failure reporter,
-// StderrLoggingLive and runMain's settings meet. Out of order, a command
-// prints its failure on standard output, reads configuration for --help, or
-// exits 1 without a line, while each module's tests still pass, so these run
-// main.ts as the process it is. None needs PostgreSQL.
+// Only the process shows how main.ts's parts fit together: each module's tests
+// pass with them out of order. None needs PostgreSQL.
 const mainPath = fileURLToPath(new URL("../main.ts", import.meta.url));
 
 // Port 1 refuses connections at once; the password must never reach the log.

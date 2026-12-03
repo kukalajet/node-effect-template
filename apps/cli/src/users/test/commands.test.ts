@@ -29,14 +29,11 @@ const user: User = {
   createdAt,
 };
 
-// The line a command prints for `user`: the JSON the API sends for one.
 const userJson = { ...user, createdAt: createdAt.toISOString() };
 const userLine = JSON.stringify(userJson);
 
 const unknownUserId = "00000000-0000-4000-8000-000000000000";
 
-// Records every insert, lookup and list limit, so a test can tell whether a
-// command got that far and what it asked for.
 const fakeRepository = (overrides: Partial<UserRepository["Service"]> = {}) => {
   const inserted: Array<unknown> = [];
   const lookedUp: Array<string> = [];
@@ -77,7 +74,6 @@ const runUsers = (
   ...args: ReadonlyArray<string>
 ) => runCommand(usersCommand, args).pipe(Effect.provide(repository.layer));
 
-// The UserError a command failed with, whose message effect/cli printed.
 const userErrorOf = (exit: Exit.Exit<void, unknown>) => {
   assert(Exit.isFailure(exit));
   const error = Cause.squash(exit.cause);
@@ -86,8 +82,7 @@ const userErrorOf = (exit: Exit.Exit<void, unknown>) => {
   return error;
 };
 
-// Invalid input fails with ShowHelp, which effect/cli printed with the
-// command's help and the error.
+// effect/cli fails invalid input with ShowHelp, after printing the help.
 const assertInvalidInput = (
   result: Effect.Success<ReturnType<typeof runCommand>>,
   message: string,

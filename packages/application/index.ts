@@ -9,7 +9,4 @@ export {
   reportFailure,
 } from "./src/persistence-failure.ts";
 
-export {
-  UserRepository,
-  UserPersistenceFailure,
-} from "./src/users/user-repository.ts";
+export { UserRepository, UserPersistenceFailure } from "#/users";

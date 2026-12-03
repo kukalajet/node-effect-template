@@ -1,14 +1,10 @@
 import { Context } from "effect";
 
-// The most bytes an endpoint's JSON body may have. `withJsonBodyLimit` sets it
-// on the endpoint's contract, and the API's body reader reads it from there.
+// Read by the API's jsonBodyHandler (apps/api/src/request-body.ts).
 class JsonBodyLimit extends Context.Service<JsonBodyLimit, number>()(
   "@node-effect/api-contract/JsonBodyLimit",
 ) {}
 
-// Sets the body limit on a JSON endpoint's contract: `maxBytes` is what the
-// API's `jsonBodyHandler` reads there, beside the PayloadTooLargeResponse and
-// UnsupportedMediaTypeResponse the endpoint must declare.
 const withJsonBodyLimit =
   (maxBytes: number) =>
   <

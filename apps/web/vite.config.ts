@@ -13,7 +13,6 @@ const loopbackFor = new Map([
   ["::", "::1"],
 ]);
 
-// The host part of a URL to the API: an IPv6 address goes in brackets.
 const urlHost = (listenHost: string) => {
   const host = loopbackFor.get(listenHost) ?? listenHost;
 
@@ -22,8 +21,7 @@ const urlHost = (listenHost: string) => {
   return host;
 };
 
-// Where the API listens: API_HOST and API_PORT from .env, or the defaults the
-// API falls back to without them (packages/config/src/app-config.ts).
+// The defaults are the API's own (packages/config/src/app-config.ts).
 const apiOrigin = (mode: string) => {
   const env = loadEnv(mode, repositoryRoot, "API_");
   const host = urlHost(env["API_HOST"] ?? "127.0.0.1");

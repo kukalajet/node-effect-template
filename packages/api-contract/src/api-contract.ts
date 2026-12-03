@@ -1,7 +1,6 @@
+import { HealthApi } from "#/health";
+import { UsersApi } from "#/users";
 import { HttpApi, OpenApi } from "effect/http-api";
-
-import { HealthApi } from "./health/api-contract.ts";
-import { UsersApi } from "./users/api-contract.ts";
 
 const Api = HttpApi.make("Api")
   .add(HealthApi, UsersApi)

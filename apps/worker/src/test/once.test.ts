@@ -3,10 +3,8 @@ import { fileURLToPath } from "node:url";
 
 import { assert, describe, it } from "@effect/vitest";
 
-// once.ts is where the worker's layers, its failure reporter, LoggingLive and
-// runMain's settings meet. Out of order, a failure exits 1 without a line
-// while each module's tests still pass, so these run once.ts as the process it
-// is. Neither needs PostgreSQL.
+// Only the process shows how once.ts's parts fit together: each module's tests
+// pass with them out of order. Neither needs PostgreSQL.
 const oncePath = fileURLToPath(new URL("../once.ts", import.meta.url));
 
 // Port 1 refuses connections at once; the password must never reach the log.

@@ -62,9 +62,7 @@ const UsersApi = HttpApiGroup.make("users")
       success: UserSchema,
       error: [UserNotFoundResponse.schema, DatabaseErrorResponse.schema],
     }),
-    // The API's handler reads the body itself, at most the bytes
-    // withJsonBodyLimit sets below, and decodes it with this payload (see
-    // apps/api/src/request-body.ts).
+    // The API's handler reads the body itself, within withJsonBodyLimit's limit.
     HttpApiEndpoint.post("create", "/users", {
       payload: CreateUserSchema,
       success: UserSchema.pipe(HttpApiSchema.status(201)),

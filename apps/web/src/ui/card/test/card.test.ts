@@ -2,7 +2,7 @@ import { describe, it } from "@effect/vitest";
 import { Effect } from "effect";
 import { Locator } from "effect/ui/testing";
 
-import { viewScene } from "../../test/view-scene.ts";
+import { viewScene } from "../../test/view-scene.fixtures.ts";
 import { Card } from "../card.ts";
 
 describe("Card", () => {

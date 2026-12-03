@@ -1,16 +1,12 @@
+import { CreateUser, CreateUserFailed } from "#/features/users/commands";
+import { SavedUser } from "#/features/users/queries";
+import { EmailInput, NameInput, NewUserForm } from "#/features/users/views";
 import { assert, describe, it } from "@effect/vitest";
 import { Effect } from "effect";
 import { HtmlCommand } from "effect/ui/html";
 import { Story } from "effect/ui/testing";
 
-import { SavedUser } from "../list-users.ts";
-import { EmailInput, NameInput, NewUserForm } from "../new-user-form.ts";
-import {
-  CreateUser,
-  CreateUserFailed,
-  UsersPageMessage,
-  UsersPageNoDeps,
-} from "../users-page.ts";
+import { UsersPageMessage, UsersPageNoDeps } from "../users-page.ts";
 
 const savedAda = {
   id: "0b6e7a8c-1d2f-4e3a-8b4c-5d6e7f8a9b0c",
@@ -34,7 +30,6 @@ describe("UsersPage", () => {
     Effect.gen(function* () {
       const story = yield* Story.make(UsersPageNoDeps, {});
 
-      // The form said it added Grace, until this submit.
       story
         .given({ ...typedAda, added: "Grace Hopper" }, { users: [] })
         .send(UsersPageMessage.SubmittedNewUser())
@@ -47,7 +42,7 @@ describe("UsersPage", () => {
       assert.isTrue(story.model.saving);
       assert.isNull(story.model.added);
 
-      // The success waits for the list the create invalidated.
+      // The success waits for the refetched list.
       story.resolve(CreateUser, savedAda);
 
       assert.isTrue(story.model.saving);
@@ -82,14 +77,11 @@ describe("UsersPage", () => {
         .fail(CreateUser, new CreateUserFailed({ reason }))
         .expectExact(HtmlCommand.Focus);
 
-      // The Email field takes focus: a refusal is most often for an email in
-      // use.
       assert.deepStrictEqual(story.pending[0]?.command.args, {
         ref: EmailInput,
       });
 
-      // The refusal did not wait for the list, which the failed create still
-      // fetches again.
+      // A refusal does not wait for the refetch.
       story.resolve(HtmlCommand.Focus, { found: true }).loaded("users", []);
 
       assert.deepStrictEqual(story.model.form.values, typedAda.form.values);

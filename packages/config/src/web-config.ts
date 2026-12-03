@@ -29,9 +29,7 @@ const webOriginConfig = Config.schema(
   "WEB_ORIGIN",
 );
 
-// The web server's settings: where it listens, and the API URL it hands the
-// page, which browsers call. Only the web server reads them; they are not part
-// of AppConfig, so it needs no database settings.
+// Not part of AppConfig, so the web server needs no database settings.
 const webServerConfig = Config.all({
   host: Config.NonEmptyString("WEB_HOST").pipe(Config.withDefault("127.0.0.1")),
   port: Config.Port("WEB_PORT").pipe(Config.withDefault(8080)),

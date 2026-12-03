@@ -1,10 +1,10 @@
 import { assert, describe, it } from "@effect/vitest";
-import { Effect, Layer } from "effect";
+import { Effect } from "effect";
 import {
   HttpClient,
   HttpClientError,
   type HttpClientRequest,
-  HttpClientResponse,
+  type HttpClientResponse,
 } from "effect/http";
 
 import {
@@ -13,7 +13,10 @@ import {
   NotFoundResponse,
 } from "@node-effect/api-contract";
 
-import { ApiClient, describeApiFailure } from "../api-client.ts";
+import { ApiClient } from "../api-client.ts";
+import { describeApiFailure } from "../api-failure.ts";
+
+import { apiClientOver, textResponse } from "./http-client.fixtures.ts";
 
 type Respond = (
   request: HttpClientRequest.HttpClientRequest,
@@ -22,19 +25,10 @@ type Respond = (
   HttpClientError.HttpClientError
 >;
 
-// An answer from the API, or from something in front of it.
 const answer =
   (status: number, body: string, contentType: string): Respond =>
   (request) =>
-    Effect.succeed(
-      HttpClientResponse.fromWeb(
-        request,
-        new Response(body, {
-          status,
-          headers: { "content-type": contentType },
-        }),
-      ),
-    );
+    Effect.succeed(textResponse(request, status, body, contentType));
 
 const json = (status: number, body: unknown) =>
   answer(status, JSON.stringify(body), "application/json");
@@ -46,8 +40,6 @@ const noAnswer: Respond = (request) =>
     }),
   );
 
-// What the page says when listing users gets `respond`'s answer. Where the
-// failure has more than one part, the page shows the first, as here.
 const describeListFailure = (respond: Respond) =>
   Effect.gen(function* () {
     const api = yield* ApiClient;
@@ -55,15 +47,7 @@ const describeListFailure = (respond: Respond) =>
     return yield* api.users
       .list({ query: { limit: 50 } })
       .pipe(Effect.mapError(describeApiFailure), Effect.flip);
-  }).pipe(
-    Effect.provide(
-      ApiClient.layer(new URL("http://api.test")).pipe(
-        Layer.provide(
-          Layer.succeed(HttpClient.HttpClient, HttpClient.make(respond)),
-        ),
-      ),
-    ),
-  );
+  }).pipe(Effect.provide(apiClientOver(HttpClient.make(respond))));
 
 const cases: ReadonlyArray<{
   readonly name: string;

@@ -8,8 +8,7 @@ import {
 
 import { redactPersistenceFailures } from "@node-effect/application";
 
-// Compose's healthcheck and bin/release poll these every few seconds; only a
-// probe that fails is worth a line.
+// Polled every few seconds: only a failing probe is worth a line.
 const healthProbePaths = new Set(["/health/live", "/health/ready"]);
 
 const isServerError = (status: number) => status >= 500;
@@ -17,12 +16,9 @@ const isServerError = (status: number) => status >= 500;
 const isPassingHealthProbe = (path: string, status: number) =>
   healthProbePaths.has(path) && status < 400;
 
-// Cloudflare's request id, such as 8f1d2c3b4a5e6f70-FRA. Only the tunnel sets
-// it in production, but any client can send one to a local API, and Node lets
-// a header carry bytes such as NEL (0x85) and CSI (0x9b), which JSON leaves as
-// they are and some readers take for a line break or a terminal command. Only
-// a short, plain value is logged: checking the characters rather than
-// Cloudflare's exact format, which could change.
+// Cloudflare's request id, such as 8f1d2c3b4a5e6f70-FRA. Any client can send
+// one, with bytes such as 0x85 or 0x9b that some log readers take for a line
+// break or a terminal command, so only a short, plain value is logged.
 const cfRayPattern = /^[0-9A-Za-z-]{1,64}$/;
 
 const cfRayOf = (request: HttpServerRequest.HttpServerRequest) => {
@@ -48,7 +44,6 @@ type Outcome = {
   readonly cause: Option.Option<Cause.Cause<unknown>>;
 };
 
-// A failed request's cause carries the response it was answered with.
 const outcomeOf = <E>(
   exit: Exit.Exit<HttpServerResponse.HttpServerResponse, E>,
 ): Outcome => {
@@ -61,10 +56,8 @@ const outcomeOf = <E>(
   return { response, cause };
 };
 
-// The cause can carry a persistence failure's SQL, parameters and stored
-// values, also as a defect, so those are reduced to their safe report. Only
-// server errors log one: a 4xx is the client's doing, not a fault of the
-// server, and clients and scanners cause them all day.
+// Redacted, since a persistence failure carries SQL and stored values. A 4xx
+// is the client's doing, so only server errors log their cause.
 const serverErrorCause = (outcome: Outcome) => {
   if (!isServerError(outcome.response.status)) return [];
 
@@ -74,9 +67,8 @@ const serverErrorCause = (outcome: Outcome) => {
   });
 };
 
-// One line per request, after the response is sent, in place of Effect's
-// built-in logger, which logs every request at Info with the raw cause. The
-// trace and span ids come from LoggingLive.
+// Replaces Effect's built-in logger, which logs every request at Info with the
+// raw cause.
 const accessLog = HttpMiddleware.make((app) =>
   Effect.gen(function* () {
     const request = yield* HttpServerRequest.HttpServerRequest;

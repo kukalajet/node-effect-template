@@ -15,11 +15,8 @@ import { serveGroup } from "./group-server.fixtures.ts";
 const Answered = (endpoint: string) =>
   Schema.Struct({ endpoint: Schema.Literal(endpoint) });
 
-// A group of the test's own, so these tests do not depend on a feature's
-// routes. `first` and `second` both have one path parameter and match
-// GET /a/b/c; the router prefers the literal `a`, so `second` answers although
-// `first` comes first. `teapot` and `mismatch` answer raw, outside what the
-// contract declares.
+// `first` and `second` both match GET /a/b/c; the router prefers the literal
+// `a`, so `second` answers. `teapot` and `mismatch` answer outside the contract.
 const ProbeGroup = HttpApiGroup.make("probes").add(
   HttpApiEndpoint.get("first", "/:y/b/c", { success: Answered("first") }),
   HttpApiEndpoint.get("second", "/a/:x/c", { success: Answered("second") }),

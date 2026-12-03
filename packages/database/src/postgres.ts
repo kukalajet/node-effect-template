@@ -7,17 +7,13 @@ import { AppConfig } from "@node-effect/config";
 const applicationName = "node-effect-template";
 const connectTimeout = "5 seconds";
 
-// With every pooled connection busy, a query waits this long for one and then
-// fails like any other database operation, instead of queueing without bound
-// behind slow statements. It matches the wait for a new connection, and the
-// pool counts opening one as part of it.
+// A query waits this long for a busy pool, then fails, rather than queueing
+// without bound. The pool counts opening a connection as part of the wait.
 const acquireTimeoutMs = 5_000;
 
-// The previous release keeps serving while `migrate` runs. An ALTER TABLE
-// waiting for its ACCESS EXCLUSIVE lock, behind a long transaction say, holds
-// up every later query on that table, so the migration gives up after this
-// wait. The release then fails before it changes anything (see
-// deploy/vps/bin/release) and can run again once that transaction ends.
+// The previous release serves while `migrate` runs, and an ALTER TABLE waiting
+// for its lock holds up every later query on that table, so the release fails
+// after this wait instead (see deploy/vps/bin/release).
 const migrationLockTimeoutMs = 5_000;
 
 // Longer than the migration's lock wait, so a query queued behind a migration
@@ -26,23 +22,15 @@ const migrationLockTimeoutMs = 5_000;
 // than 57014 (statement timeout), which reads as slow SQL.
 const lockTimeoutMs = 8_000;
 
-// PostgreSQL ends a session that stays idle inside an open transaction this
-// long. The statements of one transaction here follow each other within
-// milliseconds, so only a transaction a fiber abandoned gets this far, and
-// ending it releases the locks that would block migrations and vacuum. The
-// transaction's next statement then fails with SQLSTATE 25P03, and the driver
-// skips the ROLLBACK on a session the server ended, so this is an ordinary
-// persistence failure: the API answers 500 DATABASE_ERROR, and the worker logs
-// it and restarts.
+// Only a transaction a fiber abandoned idles this long. Ending it releases the
+// locks that would block migrations and vacuum; its next statement fails with
+// SQLSTATE 25P03, an ordinary persistence failure.
 const idleInTransactionSessionTimeoutMs = 30_000;
 
-// PostgreSQL enforces the limits above, so none of them fires when the server
-// stops answering, and a query on an open connection would wait as long as its
-// caller. Repositories therefore bound each call themselves, by the longest the
-// server's limits allow: the wait for a connection, then the statement, plus a
-// margin for the round trip, so the server's own error arrives first whenever
-// it can. Interrupted, the driver cancels the query and waits up to 5 seconds
-// for the server to confirm before it drops the connection and the call fails.
+// PostgreSQL's limits cannot fire when the server stops answering, so each call
+// is bounded by the pool wait and the statement timeout plus this margin, which
+// lets the server's own error arrive first. Interrupted, the driver waits up to
+// 5 s for the cancel.
 const callMarginMs = 2_000;
 
 const databaseCallTimeout = (statementTimeoutMs: number) =>

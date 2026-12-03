@@ -7,7 +7,7 @@ import { DatabaseHealth, DatabaseHealthError } from "@node-effect/application";
 import { DatabaseHealthLive } from "../database-health-live.ts";
 import { DatabaseLive } from "../postgres.ts";
 
-import { pgClientLayer, stalledConnection } from "./pg-client.ts";
+import { pgClientLayer, stalledConnection } from "./pg-client.fixtures.ts";
 
 // A database that accepts the query and never answers it. Readiness must give
 // up on its own, so this check cannot run against a responsive PostgreSQL.

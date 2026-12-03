@@ -1,12 +1,10 @@
 import { twMerge } from "tailwind-merge";
 
-// Marks a string of Tailwind classes: `pnpm fix` sorts the classes in a `tw`
-// call, and the Tailwind editor extension completes and previews them.
+// Returns its argument: it marks a class list for `pnpm fix` to sort and for
+// editors to complete.
 const tw = (classes: string) => classes;
 
-// A component's own classes with the ones its caller adds. Where two set the
-// same property, such as `px-4` and `px-8`, the caller's wins, whichever comes
-// first in the stylesheet.
+// Where both set a property, as `px-4` and `px-8` do, the caller's wins.
 const withClasses = (own: string, added: string | undefined) =>
   twMerge(own, added);
 

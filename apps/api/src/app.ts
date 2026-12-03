@@ -1,3 +1,5 @@
+import { HealthHandlers } from "#/health";
+import { UserHandlers } from "#/users";
 import { Effect, Layer } from "effect";
 import { HttpEffect, HttpRouter, HttpServerResponse } from "effect/http";
 import { HttpApiBuilder, HttpApiSwagger } from "effect/http-api";
@@ -8,12 +10,8 @@ import {
   NotFoundResponse,
 } from "@node-effect/api-contract";
 
-import { HealthHandlers } from "./health/routes.ts";
-import { UserHandlers } from "./users/routes.ts";
-
-// The server answers two errors by itself, outside any contract and without a
-// body: 404 for a request that matches no route, and 500 for a handler that
-// dies. These are the same responses in the public error envelope.
+// The router answers 404 and 500 itself, without a body; these put them in the
+// public error envelope.
 const serverErrorResponses = [NotFoundResponse, InternalErrorResponse].map(
   ({ status, body }) => HttpServerResponse.jsonUnsafe(body, { status }),
 );
@@ -27,8 +25,8 @@ const inEnvelope = (response: HttpServerResponse.HttpServerResponse) => {
   );
 };
 
-// Runs for every request, matched or not, and replaces only what is sent: the
-// request still fails with its cause, which the access log reads.
+// Replaces only the response: the request still fails with its cause, which
+// the access log reads.
 const ServerErrorEnvelope = HttpRouter.middleware(
   HttpEffect.withPreResponseHandler((_request, response) =>
     Effect.succeed(inEnvelope(response)),

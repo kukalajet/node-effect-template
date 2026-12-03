@@ -24,8 +24,6 @@ const echo = <A>(body: A) => Effect.succeed(body);
 
 const echoBody = jsonBodyHandler((body: unknown) => echo(body));
 
-// A complete JSON endpoint of the test's own: payload, limit, the 413 and the
-// 415 among its errors, behind RequestValidation.
 const NotesApi = HttpApi.make("notes").add(
   HttpApiGroup.make("notes")
     .add(
@@ -76,9 +74,6 @@ const readBody = (
     Effect.exit,
   );
 
-// The users route tests read real bodies through the users contract; these
-// cover the content types and the text this module accepts, the limit it reads
-// from an endpoint, and the contracts that leave out what it needs from them.
 describe("jsonBodyHandler", () => {
   it.effect("decodes a body within the endpoint's limit", () =>
     Effect.gen(function* () {

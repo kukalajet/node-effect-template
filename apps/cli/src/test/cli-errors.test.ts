@@ -8,8 +8,6 @@ import { cliTeardown, reportCliFailure, userError } from "../cli-errors.ts";
 
 import { runCommand } from "./command-runner.fixtures.ts";
 
-// A persistence failure of the test's own, so the test does not depend on the
-// users example.
 class ProbeFailure extends Schema.TaggedError<ProbeFailure>()(
   "ProbeFailure",
   persistenceFailureFields(["read", "write"]),
@@ -26,7 +24,6 @@ const repositoryFailure = new ProbeFailure({
   diagnostics: { reason: "AuthorizationError", code: "42501" },
 });
 
-// A command that ends as `handler` does, with a flag to give invalid input to.
 const probeCommand = (handler: Effect.Effect<void, unknown>) =>
   Command.make(
     "probe",
@@ -150,10 +147,8 @@ describe("CLI failure reporting", () => {
 
   it.effect("logs a cleanup defect, not the request for help it stopped", () =>
     Effect.gen(function* () {
-      // The services' cleanup dies, which turns the group's request for help
-      // into a defect too: effect/cli prints no help, both defects reach the
-      // reporter, and the run fails, though the request for help, whose code
-      // is 0, comes first in the cause.
+      // Cleanup dies, so the request for help becomes a defect too: the run
+      // fails, though the request, whose code is 0, comes first in the cause.
       const group = Command.make("group").pipe(
         Command.withSubcommands([probeCommand(Effect.void)]),
         Command.provide(

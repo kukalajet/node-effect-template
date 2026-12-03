@@ -15,8 +15,6 @@ import { persistenceFailureFields } from "@node-effect/application";
 import { pollJobs, runJobsOnce } from "../job-runner.ts";
 import { reportWorkerFailure } from "../worker-errors.ts";
 
-// A persistence failure of the test's own, so the test does not depend on the
-// users example.
 class ProbeFailure extends Schema.TaggedError<ProbeFailure>()(
   "ProbeFailure",
   persistenceFailureFields(["read", "write"]),
@@ -61,8 +59,7 @@ const failingJob = (error: unknown) => ({
   pass: () => Effect.fail(error),
 });
 
-// A port of the test's own, so a failure can come from building its layer, as
-// a worker's does at startup.
+// A port, so a failure can come from building its layer, as at startup.
 class JobPort extends Context.Service<
   JobPort,
   { readonly run: Effect.Effect<void, unknown> }

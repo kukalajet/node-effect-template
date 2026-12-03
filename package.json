@@ -34,6 +34,7 @@
   "devDependencies": {
     "@effect/tsgo": "0.56.1",
     "@effect/vitest": "catalog:",
+    "@node-effect/api-contract": "workspace:*",
     "@oxlint/plugins": "1.89.0",
     "@types/node": "26.6.5",
     "drizzle-kit": "catalog:",

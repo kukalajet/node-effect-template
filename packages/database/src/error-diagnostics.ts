@@ -74,11 +74,8 @@ const databaseFailureReport = (
   error: EffectDrizzleQueryError | SqlError.SqlError,
 ) => ({ _tag: error._tag, diagnostics: diagnosticsFromCause(error) });
 
-// reportFailure's redaction for a raw database error, one no repository turned
-// into a persistence failure: what `migrate` fails with, and the SqlError
-// PgClientLive fails with while an app's services are built, when DATABASE_URL
-// does not parse. Its message and causes can carry SQL, stored values or the
-// URL with its password, so it is reported by its safe diagnostics.
+// For a raw database error no repository mapped, such as migrate's or an
+// unparsable DATABASE_URL's: it can carry SQL, stored values or the password.
 const databaseFailureRedaction = {
   isSensitive: isDatabaseFailure,
   report: databaseFailureReport,

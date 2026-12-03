@@ -1,10 +1,6 @@
 import { assert, describe, it } from "@effect/vitest";
 import { Context, type Duration, Effect, Layer, Schema } from "effect";
-import {
-  HttpClient,
-  type HttpClientRequest,
-  HttpClientResponse,
-} from "effect/http";
+import { HttpClient, type HttpClientRequest } from "effect/http";
 import { TestClock } from "effect/testing";
 import { Html } from "effect/ui/html";
 import { HtmlLocator, HtmlPlay } from "effect/ui/html/testing";
@@ -16,10 +12,12 @@ import {
 } from "@node-effect/api-contract";
 import { CreateUserSchema } from "@node-effect/domain";
 
-import { ApiClient } from "../../api-client.ts";
+import {
+  apiClientOver,
+  jsonResponse,
+} from "../../../api/test/http-client.fixtures.ts";
 import { UsersPage } from "../users-page.ts";
 
-// A user as the API sends it, its creation time encoded.
 type SentUser = {
   readonly id: string;
   readonly email: string;
@@ -41,31 +39,13 @@ const ada: SentUser = {
   createdAt: "2026-11-02T09:00:00.000Z",
 };
 
-// How long the fake API takes to answer a create, so a test can look at the
-// page before the answer arrives.
 const createLatency = "1 second";
 
-// How long a list takes in the tests that hold it back, so they can look at the
-// page between a create's answer and the list fetched after it.
 const listLatency = "2 seconds";
 
-// How long the page waits for that list before it takes the create's success
-// (`Command.afterRefetch` in users-page.ts), and a list that takes longer.
+// `Command.afterRefetch`'s budget in users-page.ts, and a list slower than it.
 const refetchBudget = "5 seconds";
 const slowListLatency = "8 seconds";
-
-const jsonResponse = (
-  request: HttpClientRequest.HttpClientRequest,
-  status: number,
-  body: unknown,
-) =>
-  HttpClientResponse.fromWeb(
-    request,
-    new Response(JSON.stringify(body), {
-      status,
-      headers: { "content-type": "application/json" },
-    }),
-  );
 
 const requestBody = (request: HttpClientRequest.HttpClientRequest) => {
   if (request.body._tag !== "Uint8Array") {
@@ -76,14 +56,10 @@ const requestBody = (request: HttpClientRequest.HttpClientRequest) => {
 };
 
 type FakeApiOptions = {
-  // How long each list takes to answer. Without it a list answers at once.
   readonly listLatency?: Duration.Input;
-  // How many lists succeed before every later one answers the API's 500.
   readonly listsBeforeFailure?: number;
 };
 
-// The users endpoints over a list held in memory, newest first, as the API
-// answers them: 409 for an email in use.
 const fakeApi = (
   seed: ReadonlyArray<SentUser>,
   options: FakeApiOptions = {},
@@ -136,7 +112,6 @@ const fakeApi = (
   });
 };
 
-// The names of the fields the page asked to focus, oldest first.
 class FocusedFields extends Context.Service<
   FocusedFields,
   ReadonlyArray<string>
@@ -146,13 +121,10 @@ const unusedOperation = (): never => {
   throw new Error("The users page uses no other element operation");
 };
 
-// A form field on TestHost, which keeps an element's attributes in `attrs`.
 const decodeField = Schema.decodeUnknownSync(
   Schema.Struct({ attrs: Schema.Struct({ name: Schema.String }) }),
 );
 
-// The element operations behind HtmlCommand, which a test on TestHost fakes.
-// The page only focuses fields, so `focus` records each field's name.
 const recordingHtmlHost = (focused: Array<string>) =>
   Layer.succeed(Html.Host, {
     focus: (element) => {
@@ -173,9 +145,7 @@ const testLayer = (api: HttpClient.HttpClient) => {
     TestHost.layer(),
     recordingHtmlHost(focused),
     Layer.succeed(FocusedFields, focused),
-    ApiClient.layer(new URL("http://api.test")).pipe(
-      Layer.provide(Layer.succeed(HttpClient.HttpClient, api)),
-    ),
+    apiClientOver(api),
   );
 };
 
@@ -188,7 +158,6 @@ const formStatus = HtmlLocator.role("status");
 const userRows = HtmlLocator.role("listitem");
 const saving = Locator.text("Saving…", { exact: true });
 
-// Where the API's newest-first order puts a new user.
 const firstRow = Locator.make("the first list item", (root) =>
   userRows.all(root).slice(0, 1),
 );
@@ -202,16 +171,12 @@ describe("UsersPage", () => {
 
         yield* play.expect(Locator.text("Grace Hopper")).toExist();
 
-        // The form's status is in the page before it has anything to say, so a
-        // screen reader announces what it says next.
         yield* play.expect(formStatus).toHaveText("");
 
         yield* play.type(nameField, " Ada Lovelace ");
         yield* play.type(emailField, "ada@example.com");
         yield* play.click(addUser);
 
-        // The API has not answered: the row on top is the page's own, trimmed,
-        // and the form waits.
         yield* play.expect(userRows).toHaveCount(2);
         yield* play.expect(Locator.inside(firstRow, saving)).toExist();
 
@@ -222,8 +187,7 @@ describe("UsersPage", () => {
         yield* play.expect(adding).toExist();
         yield* play.expect(nameField).toBeDisabled();
 
-        // A browser ignores focus on a field in a disabled fieldset, so the page
-        // asks for none while the create runs.
+        // Focus inside a disabled fieldset is ignored, so none is asked for.
         assert.deepStrictEqual(yield* FocusedFields, []);
 
         yield* TestClock.adjust(createLatency);
@@ -258,7 +222,6 @@ describe("UsersPage", () => {
         yield* play.click(addUser);
         yield* TestClock.adjust(createLatency);
 
-        // The API created the user; the list it will be read from is on its way.
         yield* play.expect(Locator.inside(firstRow, saving)).toExist();
         yield* play.expect(adding).toExist();
 
@@ -291,7 +254,6 @@ describe("UsersPage", () => {
         yield* play.expect(userRows).toHaveCount(2);
         yield* play.expect(Locator.text("Ada Again")).toExist();
 
-        // The API answers 409; the list it sends next is still on its way.
         yield* TestClock.adjust(createLatency);
 
         yield* play.expect(userRows).toHaveCount(1);
@@ -337,14 +299,11 @@ describe("UsersPage", () => {
         yield* play.click(addUser);
         yield* TestClock.adjust(createLatency);
 
-        // The API created Ada. The list fetched after it is slower than the
-        // page waits for it, so the form comes back while her row is pending.
         yield* play.expect(adding).toExist();
         yield* TestClock.adjust(refetchBudget);
         yield* play.expect(nameField).toHaveValue("");
         yield* play.expect(saving).toExist();
 
-        // The same email again takes that row's place, and the API refuses it.
         yield* play.type(nameField, "Ada Again");
         yield* play.type(emailField, "ada@example.com");
         yield* play.click(addUser);
@@ -393,7 +352,6 @@ describe("UsersPage", () => {
         yield* TestClock.adjust(refetchBudget);
         yield* play.expect(saving).toExist();
 
-        // Another user while Ada's row waits for the list: both are pending.
         yield* play.type(nameField, "Alan Turing");
         yield* play.type(emailField, "alan@example.com");
         yield* play.click(addUser);
@@ -443,7 +401,6 @@ describe("UsersPage", () => {
         .expect(Locator.text("Enter an email address such as ada@example.com."))
         .toExist();
 
-      // Each error is an alert, which a screen reader reads out at once.
       yield* play.expect(alert).toHaveCount(2);
 
       yield* play.expect(addUser).toBeDisabled(false);
@@ -490,7 +447,6 @@ describe("UsersPage", () => {
       yield* play.click(addUser);
       yield* TestClock.adjust(createLatency);
 
-      // The API created Ada, but the list fetched after it failed.
       yield* play
         .expect(alert)
         .toHaveText(
@@ -500,7 +456,6 @@ describe("UsersPage", () => {
       yield* play.expect(Locator.text("Grace Hopper")).toExist();
       yield* play.expect(nameField).toHaveValue("");
 
-      // The list does not show Ada, so the form says it added her.
       yield* play.expect(userRows).toHaveCount(1);
       yield* play.expect(formStatus).toHaveText("Added Ada Lovelace.");
     }).pipe(
@@ -521,8 +476,6 @@ describe("UsersPage", () => {
       yield* play.click(addUser);
       yield* TestClock.adjust(createLatency);
 
-      // The API created Ada, so the list is no longer empty, but fetching it
-      // failed: the page says only that, and the form says it added her.
       yield* play
         .expect(alert)
         .toHaveText(

@@ -1,9 +1,9 @@
+import { workerJobs } from "#/jobs";
 import { Effect } from "effect";
 
 import { AppConfig } from "@node-effect/config";
 
 import { pollJobs } from "./job-runner.ts";
-import { workerJobs } from "./jobs/worker-jobs.ts";
 import { runWorker } from "./worker-runtime.ts";
 
 const worker = AppConfig.pipe(
