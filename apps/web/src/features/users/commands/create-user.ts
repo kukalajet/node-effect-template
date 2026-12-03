@@ -10,10 +10,8 @@ class CreateUserFailed extends Schema.TaggedError<CreateUserFailed>()(
   { reason: Schema.String },
 ) {}
 
-// The list with `user` pending at its top, where the API's newest-first order
-// puts a new user. A pending row for the same email goes: its create succeeded,
-// but the list fetched after it has not arrived (see `createUser` in
-// users-page.ts).
+// A pending row for the same email goes: its create succeeded before the
+// refetched list arrived.
 const withPendingUser =
   (user: typeof CreateUserSchema.Type) => (rows: ReadonlyArray<UserRow>) => [
     PendingUser.make({ user }),
@@ -22,9 +20,8 @@ const withPendingUser =
     ),
   ];
 
-// The body fails when the API refuses, rather than turning the refusal into a
-// message itself: a run that fails takes its patch off the list at once, while
-// one that succeeds keeps it until the list is fetched again.
+// Fails on a refusal, so the pending row goes at once; a success keeps it
+// until the refetch.
 class CreateUser extends Command.Service<CreateUser>()("users/CreateUser", {
   args: { user: CreateUserSchema },
   success: UserSchema,

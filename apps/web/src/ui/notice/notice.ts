@@ -3,8 +3,6 @@ import type { Html } from "effect/ui/html";
 
 const noticeClasses = tw("text-sm text-danger");
 
-// A short error message in an alert, so a screen reader reads it out wherever
-// focus is.
 const Notice = <M>(h: Html.H<M>, className?: string) =>
   h.p.class(withClasses(noticeClasses, className)).attr("role", "alert");
 

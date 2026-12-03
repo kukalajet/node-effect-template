@@ -4,11 +4,9 @@ import { Html } from "effect/ui/html";
 
 import { DisplayName, Email } from "@node-effect/domain";
 
-// A value of spaces alone is empty: the API would trim it to nothing.
+// The API trims values, so spaces alone are empty.
 const isBlank = (value: string) => value.trim() === "";
 
-// Each field is checked with the schema the API decodes it with, so the form
-// refuses what the API would refuse.
 const NewUserForm = Validation.make({
   displayName: {
     required: "Enter a name.",
@@ -32,7 +30,6 @@ const NewUserForm = Validation.make({
   },
 });
 
-// The form's inputs, which the end of a create focuses.
 const NameInput = Html.ref("UsersPage.name", "input");
 const EmailInput = Html.ref("UsersPage.email", "input");
 
@@ -82,17 +79,14 @@ const NewUserFormView = <M>(
               ref: EmailInput,
               onInput: options.onEmailInput,
             }),
-            // The margin lines the button up with the inputs, under the
-            // fields' labels: a label's line height and the field's gap.
+            // A label's line height and the field's gap, to line up with inputs.
             Button(h, tw("mt-[calc(0.875rem*1.5+0.25rem)] max-narrow:mt-0"))
               .attr("type", "submit")
               .children(options.saving ? "Adding…" : "Add user"),
           ),
       ),
-      // Always in the form, even empty: screen readers announce text put in a
-      // status already on the page more reliably than a new status. It takes
-      // space only once it has text, and a name with no spaces breaks anywhere
-      // rather than overflowing.
+      // Always rendered: screen readers announce a change to a status already
+      // on the page more reliably than a new status.
       h.p
         .class(tw("text-sm wrap-anywhere not-empty:mt-2"))
         .attr("role", "status")

@@ -4,8 +4,7 @@ import { Notice, Page } from "#ui";
 import { Layer } from "effect";
 import { BrowserHost, type Html } from "effect/ui/html";
 
-// The page shows every failure a call can have in its place, so only a defect
-// fails it as a whole. Its cause goes to the console; the reader gets this.
+// Only a defect reaches this: the page shows every failed call in its place.
 const mountOptions: BrowserHost.MountOptions<Html.Elements> = {
   fallback: (_failure, h) =>
     Page(h).children(

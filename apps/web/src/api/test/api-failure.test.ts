@@ -25,7 +25,6 @@ type Respond = (
   HttpClientError.HttpClientError
 >;
 
-// An answer from the API, or from something in front of it.
 const answer =
   (status: number, body: string, contentType: string): Respond =>
   (request) =>
@@ -41,8 +40,6 @@ const noAnswer: Respond = (request) =>
     }),
   );
 
-// What the page says when listing users gets `respond`'s answer. Where the
-// failure has more than one part, the page shows the first, as here.
 const describeListFailure = (respond: Respond) =>
   Effect.gen(function* () {
     const api = yield* ApiClient;

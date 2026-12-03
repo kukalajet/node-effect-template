@@ -9,10 +9,7 @@ const createdAtFormat = new Intl.DateTimeFormat(undefined, {
   timeStyle: "short",
 });
 
-// A user's row: a fixed status column keeps the columns aligned from row to
-// row. 12rem holds a medium date and short time, such as "Nov 26, 2026, 12:32
-// PM". A name or email with no spaces, such as a handle, breaks anywhere rather
-// than overflowing its column.
+// 12rem fits a medium date and short time, such as "Nov 26, 2026, 12:32 PM".
 const userRowClasses = tw(
   "grid grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)_12rem] gap-3 px-4 py-3 max-narrow:grid-cols-1",
 );
@@ -81,8 +78,7 @@ const UserList = <M>(
 ) =>
   AsyncResult.matchWithError(users, {
     onInitial: () => MutedText(h).children("Loading users…"),
-    // Rows that loaded before stay, under why the last fetch failed. A list
-    // that loaded empty does not: "No users yet" may no longer be true.
+    // A list that loaded empty is not shown: "No users yet" may be out of date.
     onError: (reason, { previousSuccess, waiting }) => {
       const notice = LoadFailure(h, `Could not load users. ${reason}.`);
 
@@ -97,9 +93,7 @@ const UserList = <M>(
         .class(tw("grid gap-3"))
         .children(notice, UserRows(h, rows, waiting));
     },
-    // The query cache never stores a defect: a fetcher that dies fails the
-    // page, which then shows the mount's fallback (app.ts). This branch only
-    // completes the match.
+    // Unreachable: a defect fails the page, which shows app.ts's fallback.
     onDefect: () => LoadFailure(h, "Could not load users."),
     onSuccess: ({ value: rows, waiting }) => UserRows(h, rows, waiting),
   });

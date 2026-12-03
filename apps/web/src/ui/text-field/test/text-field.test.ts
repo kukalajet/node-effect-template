@@ -17,7 +17,6 @@ const FixtureMessage = UiSchema.TaggedEnum({
   Submitted: {},
 });
 
-// A form of one TextField, which shows the field's error once it is submitted.
 const TextFieldFixture = Html.component({
   name: "TextFieldFixture",
   model: Schema.Struct({ form: EmailForm.State }),

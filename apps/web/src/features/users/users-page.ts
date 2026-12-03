@@ -16,18 +16,15 @@ import { CreateUserSchema, UserSchema } from "@node-effect/domain";
 
 const emptyForm = NewUserForm.init({ displayName: "", email: "" });
 
-// A valid form's values as the API stores them: decoding trims them.
+// Decoding trims the values, as the API does.
 const decodeNewUser = Schema.decodeOption(CreateUserSchema);
 
 const UsersPageModel = Schema.Struct({
   form: NewUserForm.State,
-  // A create is running: the form takes no other submit until it ends.
   saving: Schema.Boolean,
-  // Why the last create failed, until the form is submitted again.
   failure: Schema.NullOr(Schema.String),
-  // The name of the user the last create saved, until the form is submitted
-  // again. The form says it, since the list misses that user when fetching it
-  // again fails.
+  // The form names the user it added, since a failed refetch leaves them out
+  // of the list.
   added: Schema.NullOr(Schema.String),
 });
 type UsersPageModel = typeof UsersPageModel.Type;
@@ -41,11 +38,8 @@ const UsersPageMessage = UiSchema.TaggedEnum({
 });
 type UsersPageMessage = typeof UsersPageMessage.Type;
 
-// The success waits for the list to be fetched again, so the saved user
-// replaces the pending one in the render that empties the form. The budget only
-// bounds that wait: a refetch takes a fraction of a second. One that takes
-// longer gets the form back sooner, and its pending row stays until the list
-// arrives or fails.
+// Waits for the refetch, so the saved user replaces its pending row in the
+// render that clears the form. The budget only bounds a slow refetch.
 const createUser = (user: typeof CreateUserSchema.Type) =>
   CreateUser.make({ user }).pipe(
     Command.match({
@@ -56,10 +50,8 @@ const createUser = (user: typeof CreateUserSchema.Type) =>
     Command.afterRefetch("5 seconds"),
   );
 
-// Disabling the form while a create runs takes focus from the field or button
-// the user was on, so its end gives focus back: to the empty Name field after a
-// success, and to the Email field after a failure, since a refusal is most
-// often for an email in use, and Enter there sends the form again.
+// Disabling the form drops focus, so give it back: to Name after a success,
+// and to Email after a failure, most often an email already in use.
 const focusInput = (input: Renderer.Ref<HTMLInputElement>) =>
   HtmlCommand.focus(input, () => Component.noop);
 

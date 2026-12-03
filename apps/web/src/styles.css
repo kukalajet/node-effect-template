@@ -1,10 +1,8 @@
-/* Tailwind generates the classes it finds in this folder, src, and nothing
-   else in the repository. */
+/* Tailwind scans src alone for classes. */
 @import "tailwindcss" source(".");
 
-/* The page's colors, as Tailwind theme tokens: `--color-surface` gives
-   `bg-surface`, `border-surface` and `text-surface`. The dark values below
-   replace them, and every utility reads them through these variables. */
+/* Utilities read these through CSS variables, so the dark values below
+   replace them everywhere. */
 @theme {
   --color-page: #f5f6f8;
   --color-surface: #ffffff;
@@ -15,8 +13,6 @@
   --color-on-accent: #ffffff;
   --color-danger: #c4314b;
   --font-sans: system-ui, -apple-system, "Segoe UI", sans-serif;
-  /* Below this width the form and the user rows stack in one column:
-     `max-narrow:`. */
   --breakpoint-narrow: 36rem;
 }
 

@@ -1,9 +1,8 @@
 import { Effect, Schema } from "effect";
 import { HttpClient, HttpClientResponse } from "effect/http";
 
-// What /config.json holds. In production the web server writes it from
-// PUBLIC_API_URL, so one build runs against any API. In development and
-// `vp preview`, public/config.json names the /api path they forward.
+// The web server writes /config.json from PUBLIC_API_URL, so one build runs
+// against any API; in development it is public/config.json.
 const RuntimeConfig = Schema.Struct({ apiUrl: Schema.String });
 
 const loadApiUrl = (origin: string) =>

@@ -3,7 +3,6 @@ import { tw } from "#ui/tw";
 import type { Renderer, Validation } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
-// The first error of a field whose mode lets it show one.
 const shownError = (field: Validation.Field<string>): string | undefined => {
   if (field._tag !== "Invalid") return undefined;
 
@@ -48,8 +47,7 @@ const TextField = <Msg>(
       })
       .value(options.field.value)
       .on("input", ({ value }) => options.onInput(value)),
-    // An alert, so a screen reader reads the error out wherever focus is: a
-    // submit the form refuses leaves focus where it was.
+    // An alert, since a refused submit leaves focus where it was.
     error !== undefined && Notice(h).id(errorId).children(error),
   );
 };
