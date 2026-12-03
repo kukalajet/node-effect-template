@@ -1,9 +1,12 @@
-import { loadApiUrl } from "#/api";
 import { BrowserRuntime } from "@effect/platform-browser";
 import { Effect, Layer } from "effect";
 import { FetchHttpClient } from "effect/http";
 
 import { mountApp } from "./app.ts";
+
+// Caddy forwards /api to the API (apps/web/Caddyfile), as Vite does in
+// development, so the page and the API share an origin.
+const apiPath = "/api";
 
 const rootElement = Effect.suspend(() => {
   const root = document.getElementById("root");
@@ -16,12 +19,9 @@ const rootElement = Effect.suspend(() => {
 });
 
 const App = Layer.unwrap(
-  Effect.gen(function* () {
-    const root = yield* rootElement;
-    const apiUrl = yield* loadApiUrl(window.location.origin);
-
-    return mountApp(root, apiUrl);
-  }),
+  Effect.map(rootElement, (root) =>
+    mountApp(root, new URL(apiPath, window.location.origin)),
+  ),
 ).pipe(Layer.provide(FetchHttpClient.layer));
 
 BrowserRuntime.runMain(Layer.launch(App));

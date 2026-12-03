@@ -4,6 +4,10 @@
 # version below equals packageManager: scripts/toolchain.test.ts fails `pnpm
 # check` when they differ, and the `workspace` stage checks Node again.
 ARG NODE_IMAGE=node:26.13.1-trixie-slim@sha256:e6bedef217677b276c591795e169840edd9096dbf13f29df8ef8d1856b8820bc
+# Only its binary is used: the `web` service runs it from this image.
+ARG CADDY_IMAGE=caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+
+FROM ${CADDY_IMAGE} AS caddy
 
 FROM ${NODE_IMAGE} AS workspace
 # Node 26 ships without Corepack. Install the pinned pnpm before entering /app:
@@ -60,8 +64,9 @@ WORKDIR /app
 COPY --from=check /checks-passed /checks-passed
 COPY --from=deps /app ./
 COPY apps ./apps
-# The web app as `pnpm check` built it, which the web server serves.
+# The web app as `pnpm check` built it, which Caddy serves (apps/web/Caddyfile).
 COPY --from=check /app/apps/web/dist ./apps/web/dist
+COPY --from=caddy /usr/bin/caddy /usr/local/bin/caddy
 COPY packages ./packages
 COPY drizzle ./drizzle
 COPY scripts/smoke-api.ts ./scripts/smoke-api.ts

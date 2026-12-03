@@ -17,7 +17,6 @@ CLI commands ---------+
 
 API routes ---------------> api-contract --> domain
 web app -----------------> api-contract + domain
-web server --------------> config
 
 database adapters --------> application + domain
 database infrastructure --> config
@@ -69,9 +68,10 @@ The rules behind the diagram are more important than the exact folders:
   `#/ui/tw` or `#/features/users/queries`. Within a feature, the page imports
   its queries, Commands and views; a Command imports the query it patches, and a
   view takes what it shows as arguments, importing only a query's types.
-- The web server (`apps/web-server`) serves the web app's build and depends only
-  on `config`, for its settings and logging. It imports no web app code: it
-  serves the files `pnpm build:web` writes, and knows no database.
+- Caddy (`apps/web/Caddyfile`) serves the web app's build and forwards `/api` to
+  the API over HTTP. It is configuration, not code: it serves the files
+  `pnpm build:web` writes, passes API requests on without reading them, and
+  knows no database.
 
 pnpm enforces part of this. Each workspace package lists its own runtime
 dependencies in its `package.json` (`catalog:` versions and `workspace:*`
@@ -132,18 +132,17 @@ apps/
     test/                         # process and failure reporting tests, runCommand fixture
   web/
     index.html                    # the page Vite serves and builds
-    public/config.json            # the runtime config in development: the API under /api
+    Caddyfile                     # production: dist, its headers, and the API under /api
     vite.config.ts                # dev server and preview: /api forwarded to the API
     tsconfig.json                 # the DOM's types for src, none of Node's
     src/
-      main.ts                     # browser entry: finds the root, reads the API's URL, provides fetch
+      main.ts                     # browser entry: finds the root, the API under /api, provides fetch
       app.ts                      # what mounts: the page, its fallback, the ApiClient its pages share
       styles.css                  # Tailwind, and the color tokens its utilities use
       api/                        # reaching the API, imported as #/api; renders nothing
-        index.ts                  # what features and main.ts import
+        index.ts                  # what features and app.ts import
         api-client.ts             # ApiClient: the client the contract derives
         api-failure.ts            # describeApiFailure: a failed call as a sentence for the page
-        runtime-config.ts         # the API's URL, read from /config.json before mounting
         test/                     # its tests; http-client.fixtures.ts: fake answers, ApiClient over them
       ui/                         # view functions, imported as #/ui; knows no API or feature
         index.ts                  # every component, for views to import from
@@ -163,10 +162,6 @@ apps/
             new-user-form.ts      # the form's validation and view
             user-list.ts          # the list's view: loading, failed or loaded
           test/                   # story of the page's update, play of the whole page
-  web-server/src/
-    main.ts                       # serves apps/web/dist: logging, runtime launch
-    web-routes.ts                 # the files, /config.json, security and cache headers
-    test/                         # the routes, against a stand-in build in test/site/
 
 packages/
   domain/
@@ -188,7 +183,6 @@ packages/
   config/
     index.ts
     src/app-config.ts             # AppConfig, read by the API, the worker and the CLI
-    src/web-config.ts             # the web server's settings, and the API's WEB_ORIGIN
     src/logging.ts                # LoggingLive: JSON lines with trace ids, at LOG_LEVEL; StderrLoggingLive, for the CLI
   database/
     index.ts

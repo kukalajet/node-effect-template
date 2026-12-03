@@ -187,17 +187,16 @@ loopback; keep it that way, because published ports bypass `ufw`.
    `node-effect-template-production`, and copy the token from its install
    command into the vault. Do not run the install command: the `cloudflared`
    service is the connector.
-2. Add two public hostnames with service type `HTTP`: `api.example.com` with URL
-   `api:8000`, and `app.example.com` with URL `web:8080`. `cloudflared` resolves
-   `api` and `web` on the Compose network. Put both in `.env` as
-   `PUBLIC_API_URL=https://api.example.com` and
-   `WEB_ORIGIN=https://app.example.com`.
-3. In the zone, turn on **Always Use HTTPS** and add a Cache Rule that bypasses
-   the cache for the API hostname. The web server sets its own `Cache-Control`
-   headers, which Cloudflare follows for the app hostname.
+2. Add one public hostname with service type `HTTP`: `app.example.com` with URL
+   `web:8080`. `cloudflared` resolves `web` on the Compose network. Caddy, in
+   that service, forwards `/api` to the API (`apps/web/Caddyfile`), so the API
+   needs no hostname of its own.
+3. In the zone, turn on **Always Use HTTPS**. Caddy sets `Cache-Control` on
+   every response, which Cloudflare follows: an API response that does not set
+   its own gets `no-store`.
 
-If the API is not meant to be public, put the hostname, or at least `/docs` and
-`/openapi.json`, behind Cloudflare Access.
+If the API's documentation is not meant to be public, put `/api/docs` and
+`/api/openapi.json` behind Cloudflare Access.
 
 `cloudflared` serves its metrics and a `/ready` endpoint on `127.0.0.1:20241`
 inside its container only (`TUNNEL_METRICS`). Its healthcheck,
@@ -210,11 +209,11 @@ previous release is back in place and serves again once the tunnel reconnects;
 release again after the outage. After an image update, check that the new
 `cloudflared` still has `tunnel ready`.
 
-The API keeps idle connections open for 95 seconds (`keepAliveTimeout` in
-`apps/api/src/main.ts`), longer than `cloudflared`'s default
-`originRequest.keepAliveTimeout` of 90 seconds, so the tunnel never reuses a
-connection the API is closing. If you raise the tunnel's keep-alive timeout,
-raise the API's above it.
+Caddy keeps idle connections open for 5 minutes, its default `idle` timeout,
+longer than `cloudflared`'s default `originRequest.keepAliveTimeout` of 90
+seconds, so the tunnel never reuses a connection Caddy is closing. If you raise
+the tunnel's keep-alive timeout past that, raise Caddy's above it, under
+`servers` in `apps/web/Caddyfile`.
 
 ### 6. Files and secrets on the host
 
@@ -324,9 +323,9 @@ the prompt.
 3. Verify through the tunnel:
 
    ```bash
-   curl -fsS https://api.example.com/health/live
-   curl -fsS https://api.example.com/health/ready
-   curl -fsS https://app.example.com/config.json
+   curl -fsS https://app.example.com/api/health/live
+   curl -fsS https://app.example.com/api/health/ready
+   curl -fsS https://app.example.com/ > /dev/null
    ```
 
 Do not run `scripts/smoke-api.ts` against production: it creates users.
@@ -364,8 +363,8 @@ merging to `main` is the deploy decision.
    then installs the staged `compose.yml` and `bin/` and a `release.env` with
    the new `APP_IMAGE_TAG` and `APP_IMAGE_DIGEST`.
 4. Checks the release:
-   - `bin/compose up -d --wait` for the API, web server, worker and tunnel
-     succeeds, which needs the API's liveness healthcheck, the web server's
+   - `bin/compose up -d --wait` for the API, web app, worker and tunnel
+     succeeds, which needs the API's liveness healthcheck, the web app's
      healthcheck and the tunnel's readiness healthcheck to pass.
    - `/health/ready` answers 200 within 30 seconds, asked from inside the API
      container, so the API reaches the database.
@@ -707,9 +706,9 @@ When a check alerts, read the job's journal as root
 
 The checks are alerts only, without metrics history. Worth adding:
 
-- **Uptime:** an external HTTP check on `/health/ready` through the tunnel every
-  minute, alerting by email or phone. The monitor asks from inside the server,
-  so it cannot see the tunnel, DNS or Cloudflare.
+- **Uptime:** an external HTTP check on `/api/health/ready` through the tunnel
+  every minute, alerting by email or phone. The monitor asks from inside the
+  server, so it cannot see the tunnel, DNS or Cloudflare.
 - **Logs:** an agent such as Grafana Alloy shipping the container logs, which
   keeps what recreating a container discards. The API, worker and `migrate`
   write one JSON object per line (see [Logs](../../README.md#logs)); an agent
@@ -792,7 +791,7 @@ output gets no terminal and needs no `-T`.
   the connections they open fail to log in: for a few seconds API requests fail
   and the worker may restart.
 - **Change `CLOUDFLARE_TUNNEL_TOKEN`:** put the new token in the vault and in
-  `.env`, run `bin/compose up -d --wait cloudflared`, check `/health/ready`
+  `.env`, run `bin/compose up -d --wait cloudflared`, check `/api/health/ready`
   through the tunnel, then revoke the old token at Cloudflare. Restarting the
   API or worker does not apply it, because only `cloudflared` uses it.
 - **Host updates:** `unattended-upgrades` installs security patches. Once a
@@ -812,8 +811,8 @@ output gets no terminal and needs no `-T`.
 
 Keep production private until every item passes.
 
-- [ ] `/health/live` and `/health/ready` pass through the API hostname, and the
-      app hostname loads the page, which lists users from the API.
+- [ ] `/api/health/live` and `/api/health/ready` pass through the app hostname,
+      which loads the page, and the page lists users from the API.
 - [ ] Stopping PostgreSQL briefly turns `/health/ready` into 503 while
       `/health/live` stays 200, and the worker restarts and recovers once the
       database is back: at the default level a healthy worker writes nothing, so

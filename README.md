@@ -63,9 +63,7 @@ CLI runs one command and exits; `pnpm cli --help` lists them.
 | `DATABASE_URL`                                      | required            | API, worker, CLI, migrations, Drizzle Kit, PostgreSQL tests              |
 | `DATABASE_STATEMENT_TIMEOUT_MS`                     | `10000`             | API, worker and CLI: PostgreSQL cancels a statement that runs longer     |
 | `API_HOST`, `API_PORT`                              | `127.0.0.1`, `8000` | API, and the web dev server's `/api` forwarding                          |
-| `WEB_ORIGIN`                                        | required            | API: the one origin it allows cross-origin requests from                 |
-| `WEB_HOST`, `WEB_PORT`                              | `127.0.0.1`, `8080` | Web server                                                               |
-| `PUBLIC_API_URL`                                    | required            | Web server: the API URL it gives the page                                |
+| `WEB_PORT`                                          | `8080`              | Compose: the loopback port it publishes the web app on                   |
 | `WORKER_POLL_INTERVAL_MS`                           | `5000`              | Worker: the pause after each pass of a job                               |
 | `WORKER_PASS_TIMEOUT_MS`                            | `60000`             | Worker: a longer pass fails the worker                                   |
 | `LOG_LEVEL`                                         | `Info`              | Every Node process: the lowest level logged ([Logs](#logs))              |
@@ -148,14 +146,14 @@ users `GET /users` returns and adds one with `POST /users`:
   `src/ui/`, imported as `#/ui`.
 - Its tests run the page on Effect UI's test host, without a browser.
 
-In production the page and the API have origins of their own, such as
-`https://app.example.com` and `https://api.example.com`. `apps/web-server`
-serves the build in `apps/web/dist`: `index.html` for any page path, hashed
-assets cached for a year, and a Content Security Policy on every response. It
-answers `/config.json` with `PUBLIC_API_URL`, which the page reads before it
-mounts, so one image runs against any API. The API allows cross-origin requests,
-with credentials, from `WEB_ORIGIN` alone. In development `pnpm dev:web` puts
-the page and the API on one origin.
+The page and the API share one origin, such as `https://app.example.com`, and
+the page calls the API under `/api`. In development `pnpm dev:web` forwards
+`/api` to the API; in production Caddy does, as `apps/web/Caddyfile` sets out,
+without the prefix, so the API needs no CORS. Caddy also serves the build in
+`apps/web/dist`: `index.html` for any page path, hashed assets cached for a
+year, a missing one never stored, and a Content Security Policy on every
+response of the page's own. An API response keeps the headers the API chose, and
+one without `Cache-Control` gets `no-store`.
 
 ### Logs
 
@@ -164,8 +162,9 @@ Every Node process writes one JSON object per line to standard output, through
 standard error. `LOG_LEVEL` is `All`, `Trace`, `Debug`, `Info` (the default),
 `Warn`, `Error`, `Fatal` or `None`, spelled exactly so; any other value stops
 the process at startup. A failure that stops a process is one Error line:
-`API failed`, `Worker failed`, `CLI failed`, `Web server failed` or
-`Database migration failed`.
+`API failed`, `Worker failed`, `CLI failed` or `Database migration failed`.
+Caddy, which serves the web app, writes its own JSON lines to standard error and
+logs no requests.
 
 The API logs one `Sent HTTP response` line per request with its `method`, `path`
 without the query string, `status`, `durationMs`, and Cloudflare's `cfRay` when
@@ -191,7 +190,6 @@ docker compose logs api | grep be603e828a153116646a9351644e029b
 | `pnpm cli <command>`                  | Runs one CLI command with `.env`, such as `pnpm cli users list`; `pnpm cli --help` lists them         |
 | `pnpm dev:web`                        | Serves the web app at `http://localhost:5173`, forwarding `/api` to the API                           |
 | `pnpm build:web`, `pnpm preview:web`  | Builds the web app into `apps/web/dist`, or serves that build, forwarding `/api` to the API           |
-| `pnpm start:web`                      | Serves `apps/web/dist` with the web server and `.env`, as production does                             |
 | `pnpm db:generate --name=<change>`    | Generates a migration in `drizzle/` from schema changes (Drizzle Kit)                                 |
 | `pnpm db:verify`                      | Fails when the schema files and the migrations in `drizzle/` differ; part of `pnpm check`             |
 | `pnpm db:migrate`                     | Applies pending migrations with `packages/database/src/migrate.ts`                                    |
@@ -266,17 +264,18 @@ docker compose run --rm cli users list
 
 Plain `docker compose up` starts only PostgreSQL, on
 `127.0.0.1:${POSTGRES_PORT:-5432}`. The `app` profile builds the image, runs
-`migrate`, then starts the API, the web server and the worker on the loopback
-ports `API_PORT` and `WEB_PORT`. The `tools` profile adds `worker-once` and
-`cli`; add `-T` to `run` to keep the CLI's standard error off standard output.
-Containers have a read-only root filesystem and a 16 MB `/tmp`, so code that
-writes files must use `/tmp` or a volume. `docker compose down --volumes`
+`migrate`, then starts the API, Caddy serving the web app, and the worker on the
+loopback ports `API_PORT` and `WEB_PORT`. The `tools` profile adds `worker-once`
+and `cli`; add `-T` to `run` to keep the CLI's standard error off standard
+output. Containers have a read-only root filesystem and a 16 MB `/tmp`, so code
+that writes files must use `/tmp` or a volume. `docker compose down --volumes`
 deletes the data.
 
 The `Dockerfile` builds one image for every process. Its `check` stage runs
 `pnpm check`, so code that fails the checks never becomes an image, and the
-runtime stage runs `node` as PID 1 as a non-root user. Never start a container
-through `pnpm`, which does not pass signals on to Node.
+runtime stage runs `node` as PID 1 as a non-root user. It also holds Caddy's
+binary, which the `web` service runs. Never start a container through `pnpm`,
+which does not pass signals on to Node.
 
 ```sh
 docker build -t node-effect-template:local .
@@ -284,9 +283,10 @@ pnpm smoke:docker
 ```
 
 The smoke test runs the image in a Compose project of its own, with a fresh
-database, and checks every endpoint (`scripts/smoke-api.ts`), the web server and
-CORS, both worker modes, the CLI and a second `migrate`. `smoke-api.ts` creates
-a user and expects to find it alone, so never run it against production.
+database, and checks every endpoint (`scripts/smoke-api.ts`), Caddy's headers
+and the API through it, both worker modes, the CLI and a second `migrate`.
+`smoke-api.ts` creates a user and expects to find it alone, so never run it
+against production.
 
 ## CI and deployment
 

@@ -311,18 +311,6 @@ importers:
         specifier: 4.3.5
         version: 4.3.5
 
-  apps/web-server:
-    dependencies:
-      '@effect/platform-node':
-        specifier: 'catalog:'
-        version: 4.2.0(effect@4.2.0)
-      '@node-effect/config':
-        specifier: workspace:*
-        version: link:../../packages/config
-      effect:
-        specifier: 'catalog:'
-        version: 4.2.0
-
   apps/worker:
     dependencies:
       '@effect/platform-node':

@@ -1,0 +1,67 @@
+# Serves the web app's build and forwards /api to the API without the prefix,
+# as the Vite development proxy does (vite.config.ts), so the page and the API
+# share one origin. cloudflared connects over plain HTTP; TLS ends at
+# Cloudflare.
+{
+	admin off
+	auto_https off
+	persist_config off
+	# The container's file system is read-only, and with no certificates there
+	# is no storage to check or clean.
+	storage_check off
+	storage_clean_interval off
+	# Inside Compose's stop_grace_period of 15 seconds.
+	grace_period 10s
+}
+
+:8080 {
+	root * /app/apps/web/dist
+
+	# The API's responses keep the headers it chose: the Swagger page at
+	# /api/docs, for one, runs an inline script this policy would block.
+	@page not path /api/*
+	header @page {
+		Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy strict-origin-when-cross-origin
+		Cross-Origin-Opener-Policy same-origin
+	}
+
+	handle_path /api/* {
+		# An API response can hold one user's data, so unless the API says
+		# otherwise, neither Cloudflare nor the browser stores it.
+		header ?Cache-Control no-store
+		reverse_proxy api:8000 {
+			transport http {
+				# Shorter than the API's keep-alive (apps/api/src/main.ts), so a
+				# request never goes out on a connection the API is closing.
+				keepalive 60s
+			}
+		}
+	}
+
+	# Vite names files under assets/ by a hash of their content, so they never
+	# change. A missing one, such as an old chunk an open tab asks for after a
+	# release, gets a 404 that is never cached in place of the file.
+	handle /assets/* {
+		@exists file
+		@missing not file
+		header @exists Cache-Control "public, max-age=31536000, immutable"
+		header @missing Cache-Control no-store
+		file_server
+	}
+
+	# index.html for any page of the app, checked on each load so a release
+	# shows on the next one.
+	handle {
+		header Cache-Control no-cache
+		try_files {path} /index.html
+		file_server
+	}
+
+	# Responses Caddy makes itself, such as a 502 while the API restarts.
+	handle_errors {
+		header Cache-Control no-store
+	}
+}
